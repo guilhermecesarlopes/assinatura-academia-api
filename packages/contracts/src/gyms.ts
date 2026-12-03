@@ -1,0 +1,134 @@
+import { z } from 'zod';
+import { CategoryRefSchema } from './categories';
+import {
+  CursorQuerySchema,
+  DateTimeSchema,
+  IdSchema,
+  LatitudeSchema,
+  LongitudeSchema,
+  TimeOfDaySchema,
+  pageOf,
+} from './common';
+
+export const GymStatusSchema = z.enum(['pending', 'approved', 'rejected', 'suspended']);
+export type GymStatus = z.infer<typeof GymStatusSchema>;
+
+// Lotação exibida ao atleta: sempre com texto e ícone, nunca só cor.
+export const OccupancyLevelSchema = z.enum(['free', 'filling', 'full', 'closed']);
+export type OccupancyLevel = z.infer<typeof OccupancyLevelSchema>;
+
+export const SlotOccupancySchema = z.object({
+  slotStart: DateTimeSchema,
+  capacity: z.number().int().nonnegative(),
+  used: z.number().int().nonnegative(),
+  level: OccupancyLevelSchema,
+});
+export type SlotOccupancy = z.infer<typeof SlotOccupancySchema>;
+
+export const occupancyLevel = (used: number, capacity: number): OccupancyLevel => {
+  if (capacity <= 0) return 'closed';
+  if (used >= capacity) return 'full';
+  if (capacity - used <= Math.max(3, Math.ceil(capacity * 0.2))) return 'filling';
+  return 'free';
+};
+
+export const GymSummarySchema = z.object({
+  id: IdSchema,
+  name: z.string().min(1),
+  slug: z.string().min(1),
+  category: CategoryRefSchema,
+  latitude: LatitudeSchema,
+  longitude: LongitudeSchema,
+  distanceM: z.number().int().nonnegative(),
+  modalities: z.array(z.string()),
+  occupancyNow: SlotOccupancySchema.nullable(),
+});
+export type GymSummary = z.infer<typeof GymSummarySchema>;
+
+export const GymSearchQuerySchema = CursorQuerySchema.extend({
+  lat: z.coerce.number().pipe(LatitudeSchema),
+  lng: z.coerce.number().pipe(LongitudeSchema),
+  radiusKm: z.coerce.number().min(0.5).max(50).default(5),
+  categoryId: IdSchema.optional(),
+  modalityId: IdSchema.optional(),
+});
+export type GymSearchQuery = z.infer<typeof GymSearchQuerySchema>;
+
+export const GymSearchResponseSchema = pageOf(GymSummarySchema);
+export type GymSearchResponse = z.infer<typeof GymSearchResponseSchema>;
+
+export const GymDetailSchema = GymSummarySchema.extend({
+  addressLine: z.string(),
+  city: z.string(),
+  state: z.string(),
+  checkinRadiusM: z.number().int(),
+  todaySlots: z.array(SlotOccupancySchema),
+});
+export type GymDetail = z.infer<typeof GymDetailSchema>;
+
+// Cadastro público da academia parceira. Os dados bancários vão direto para o recebedor do
+// Pagar.me e não são gravados no nosso banco.
+export const BankAccountSchema = z.object({
+  holderName: z.string().trim().min(3).max(120),
+  holderDocument: z.string().regex(/^(\d{11}|\d{14})$/, 'CPF ou CNPJ só com dígitos'),
+  bankCode: z.string().regex(/^\d{3}$/),
+  branch: z.string().regex(/^\d{1,5}$/),
+  account: z.string().regex(/^\d{1,13}$/),
+  accountDigit: z.string().regex(/^[0-9xX]{1,2}$/),
+  type: z.enum(['checking', 'savings']),
+});
+export type BankAccount = z.infer<typeof BankAccountSchema>;
+
+export const GymRegistrationRequestSchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  legalName: z.string().trim().min(2).max(160),
+  cnpj: z.string().regex(/^\d{14}$/, 'CNPJ só com dígitos'),
+  phone: z.string().regex(/^\+?\d{10,13}$/),
+  addressLine: z.string().trim().min(3).max(200),
+  city: z.string().trim().min(2).max(100),
+  state: z.string().regex(/^[A-Z]{2}$/),
+  postalCode: z.string().regex(/^\d{8}$/),
+  latitude: LatitudeSchema,
+  longitude: LongitudeSchema,
+  requestedCategoryId: IdSchema,
+  modalityIds: z.array(IdSchema).min(1).max(20),
+  defaultHourlyCapacity: z.number().int().min(1).max(500),
+  checkinRadiusM: z.number().int().min(30).max(1000).default(150),
+  bankAccount: BankAccountSchema,
+});
+export type GymRegistrationRequest = z.infer<typeof GymRegistrationRequestSchema>;
+
+const minutes = (t: string): number => {
+  const [h = '0', m = '0'] = t.split(':');
+  return Number(h) * 60 + Number(m);
+};
+
+export const CapacityRuleSchema = z
+  .object({
+    startTime: TimeOfDaySchema,
+    endTime: TimeOfDaySchema,
+    capacity: z.number().int().min(0).max(500),
+  })
+  .refine((r) => minutes(r.endTime) > minutes(r.startTime), {
+    message: 'O fim deve ser depois do início',
+    path: ['endTime'],
+  });
+export type CapacityRule = z.infer<typeof CapacityRuleSchema>;
+
+// Substitui as regras de um dia da semana (0 = domingo). Faixas não podem se sobrepor.
+export const CapacityDayRequestSchema = z
+  .object({
+    weekday: z.number().int().min(0).max(6),
+    rules: z.array(CapacityRuleSchema).max(24),
+  })
+  .refine(
+    (d) => {
+      const sorted = [...d.rules].sort((a, b) => minutes(a.startTime) - minutes(b.startTime));
+      return sorted.every((r, i) => {
+        const prev = sorted[i - 1];
+        return prev === undefined || minutes(r.startTime) >= minutes(prev.endTime);
+      });
+    },
+    { message: 'As faixas de horário não podem se sobrepor', path: ['rules'] },
+  );
+export type CapacityDayRequest = z.infer<typeof CapacityDayRequestSchema>;
