@@ -2,10 +2,23 @@ import type { ApiError } from '@assinatura-academia/contracts';
 import type { ErrorHandler } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 
+const CODES: Record<number, string> = {
+  400: 'bad_request',
+  401: 'unauthorized',
+  402: 'payment_required',
+  403: 'forbidden',
+  404: 'not_found',
+  409: 'conflict',
+  422: 'unprocessable',
+  429: 'rate_limited',
+};
+
 // Nunca devolve stack trace nem detalhes internos ao cliente.
 export const errorHandler: ErrorHandler = (err, c) => {
   if (err instanceof HTTPException) {
-    const body: ApiError = { error: { code: 'http_error', message: err.message } };
+    const body: ApiError = {
+      error: { code: CODES[err.status] ?? 'http_error', message: err.message },
+    };
     return c.json(body, err.status);
   }
   console.error(err);

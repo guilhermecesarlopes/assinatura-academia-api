@@ -4,17 +4,18 @@ account_id = "08a57b6fc07fb6bec9e92a4903dc81fe"
 compatibility_date = "2026-10-01"
 compatibility_flags = ["nodejs_compat"]
 
-# Segredos (DATABASE_URL etc.) via `wrangler secret put` ou GitHub Environments.
-# Em dev local, use apps/api/.dev.vars (ignorado pelo git).
+# Segredos (DATABASE_URL, BETTER_AUTH_SECRET, GOOGLE_CLIENT_SECRET) via secret do Worker
+# (painel da Cloudflare ou `wrangler secret put`). Em dev local: apps/api/.dev.vars (pnpm setup:env).
 
 [vars]
 APP_VERSION = "0.0.0"
 ALLOWED_ORIGIN = "http://localhost:3000"
+BETTER_AUTH_URL = "http://localhost:8787"
 
 [env.staging]
 name = "assinatura-academia-api-staging"
-vars = { APP_VERSION = "0.0.0", ALLOWED_ORIGIN = "https://assinatura-academia-web-staging.guilherme-lopes-08a.workers.dev" }
+vars = { APP_VERSION = "0.0.0", ALLOWED_ORIGIN = "https://assinatura-academia-web-staging.guilherme-lopes-08a.workers.dev", BETTER_AUTH_URL = "https://assinatura-academia-api-staging.guilherme-lopes-08a.workers.dev" }
 
 [env.production]
 name = "assinatura-academia-api"
-vars = { APP_VERSION = "0.0.0", ALLOWED_ORIGIN = "https://assinatura-academia-web.guilherme-lopes-08a.workers.dev" }
+vars = { APP_VERSION = "0.0.0", ALLOWED_ORIGIN = "https://assinatura-academia-web.guilherme-lopes-08a.workers.dev", BETTER_AUTH_URL = "https://assinatura-academia-api.guilherme-lopes-08a.workers.dev" }
