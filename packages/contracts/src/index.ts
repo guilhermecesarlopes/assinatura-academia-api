@@ -2,6 +2,7 @@
 export * from './admin';
 export * from './athletes';
 export * from './bodyMetrics';
+export * from './catalogAdmin';
 export * from './categories';
 export * from './checkins';
 export * from './common';

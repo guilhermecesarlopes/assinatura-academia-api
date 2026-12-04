@@ -125,3 +125,49 @@ describe('atletas (admin)', () => {
     expect((await req(admin, `/admin/athletes/${CATEGORY}/block`, {})).status).toBe(400);
   });
 });
+
+describe('catálogo (admin)', () => {
+  const send = (
+    app: ReturnType<typeof createApp>,
+    method: 'GET' | 'POST' | 'PATCH',
+    path: string,
+    body?: unknown,
+  ) =>
+    app.request(
+      path,
+      body === undefined
+        ? { method }
+        : { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) },
+      env,
+    );
+  const plan = { categoryId: CATEGORY, name: 'Prata', priceCents: 12990, interval: 'monthly' };
+
+  it('só admin: sem login 401; atleta e equipe 403', async () => {
+    expect((await send(as(null), 'GET', '/admin/plans')).status).toBe(401);
+    expect((await send(as('athlete'), 'POST', '/admin/plans', plan)).status).toBe(403);
+    expect(
+      (await send(as('gym_staff'), 'PATCH', `/admin/categories/${CATEGORY}`, { name: 'Ouro' }))
+        .status,
+    ).toBe(403);
+  });
+
+  it.each([
+    ['preço do plano não muda', 'PATCH', `/admin/plans/${CATEGORY}`, { priceCents: 9990 }],
+    ['categoria do plano não muda', 'PATCH', `/admin/plans/${CATEGORY}`, { categoryId: CATEGORY }],
+    ['plano sem alteração', 'PATCH', `/admin/plans/${CATEGORY}`, {}],
+    ['plano com id inválido', 'PATCH', '/admin/plans/x', { active: false }],
+    ['plano de R$ 0,50', 'POST', '/admin/plans', { ...plan, priceCents: 50 }],
+    ['plano com centavos fracionados', 'POST', '/admin/plans', { ...plan, priceCents: 99.5 }],
+    ['plano com intervalo inválido', 'POST', '/admin/plans', { ...plan, interval: 'weekly' }],
+    ['nível da categoria não muda', 'PATCH', `/admin/categories/${CATEGORY}`, { rank: 2 }],
+    ['categoria sem nome', 'POST', '/admin/categories', { rank: 4, singleCheckinPriceCents: 100 }],
+    [
+      'avulso acima do teto',
+      'PATCH',
+      `/admin/categories/${CATEGORY}`,
+      { singleCheckinPriceCents: 1_000_001 },
+    ],
+  ] as const)('400: %s', async (_caso, method, path, body) => {
+    expect((await send(as('admin'), method, path, body)).status).toBe(400);
+  });
+});
