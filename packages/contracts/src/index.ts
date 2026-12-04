@@ -8,6 +8,7 @@ export * from './health';
 export * from './payments';
 export * from './payouts';
 export * from './plans';
+export * from './privacy';
 export * from './team';
 export * from './users';
 export * from './workouts';

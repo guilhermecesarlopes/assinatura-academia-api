@@ -1,12 +1,19 @@
-import { CreateWorkoutRequestSchema, WorkoutsQuerySchema } from '@assinatura-academia/contracts';
+import {
+  CreateWorkoutRequestSchema,
+  DeleteAccountRequestSchema,
+  UpdateConsentRequestSchema,
+  WorkoutsQuerySchema,
+} from '@assinatura-academia/contracts';
 import { createDb } from '@assinatura-academia/db';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import type { Env } from '../env';
 import { requireAuth, sessionUser } from '../middleware/auth';
+import { ApiFailure } from '../middleware/error';
 import { validate } from '../middleware/validate';
 import { getMe } from '../services/me';
 import { decodeOffsetCursor } from '../services/pagination';
+import { deleteAccount, getConsents, updateConsent } from '../services/privacy';
 import { createManualWorkout, listWorkouts } from '../services/workouts';
 
 const WORKOUT_ERRORS = {
@@ -16,6 +23,48 @@ const WORKOUT_ERRORS = {
 } as const;
 
 export const me = new Hono<Env>()
+  // LGPD: consentimentos (aceites e revogações) e exclusão da conta.
+  .get('/consents', requireAuth, async (c) =>
+    c.json(await getConsents(createDb(c.env.DATABASE_URL), sessionUser(c).id)),
+  )
+  .post('/consents', requireAuth, validate('json', UpdateConsentRequestSchema), async (c) => {
+    const result = await updateConsent(
+      createDb(c.env.DATABASE_URL),
+      sessionUser(c).id,
+      c.req.valid('json'),
+      new Date(),
+    );
+    if (result.ok) return c.json(result.consents);
+    if (result.reason === 'outdated_version') {
+      throw new ApiFailure(
+        409,
+        'conflict',
+        'Este documento mudou. Leia a versão atual para aceitar.',
+      );
+    }
+    throw new ApiFailure(
+      409,
+      'conflict',
+      'Termos e privacidade são necessários para usar o app. Para sair, exclua a conta.',
+    );
+  })
+  .delete('/', requireAuth, validate('json', DeleteAccountRequestSchema), async (c) => {
+    const result = await deleteAccount(
+      createDb(c.env.DATABASE_URL),
+      c.get('deps').appmax(c.env),
+      sessionUser(c).id,
+      new Date(),
+    );
+    if (result.ok) return c.body(null, 204);
+    if (result.reason === 'gym_owner') {
+      throw new ApiFailure(
+        409,
+        'conflict',
+        'Você é dono de uma academia. Fale com o suporte para transferir ou encerrar antes.',
+      );
+    }
+    throw new ApiFailure(503, 'payments_unavailable', 'Tente de novo em alguns minutos.');
+  })
   .get('/', requireAuth, async (c) => {
     const user = sessionUser(c);
     const body = await getMe(createDb(c.env.DATABASE_URL), user.id);
