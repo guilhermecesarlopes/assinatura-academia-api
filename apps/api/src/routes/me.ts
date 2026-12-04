@@ -1,5 +1,8 @@
 import {
+  BodyMetricsQuerySchema,
+  CreateBodyMetricRequestSchema,
   CreateWorkoutRequestSchema,
+  IdSchema,
   DeleteAccountRequestSchema,
   UpdateConsentRequestSchema,
   WorkoutsQuerySchema,
@@ -14,6 +17,9 @@ import { validate } from '../middleware/validate';
 import { getMe } from '../services/me';
 import { decodeOffsetCursor } from '../services/pagination';
 import { deleteAccount, getConsents, updateConsent } from '../services/privacy';
+import type { MetricsResult } from '../services/bodyMetrics';
+import { createBodyMetric, deleteBodyMetric, listBodyMetrics } from '../services/bodyMetrics';
+import { z } from 'zod';
 import { createManualWorkout, listWorkouts } from '../services/workouts';
 
 const WORKOUT_ERRORS = {
@@ -22,7 +28,56 @@ const WORKOUT_ERRORS = {
   modality_not_found: 'modalityId: modalidade não encontrada',
 } as const;
 
+const metricFailure = (reason: Exclude<MetricsResult<unknown>, { ok: true }>['reason']): never => {
+  if (reason === 'no_consent') {
+    throw new ApiFailure(
+      409,
+      'health_consent_required',
+      'Autorize o uso dos dados de saúde para usar o diário.',
+    );
+  }
+  if (reason === 'future') throw new HTTPException(400, { message: 'measuredAt: data no futuro' });
+  throw new HTTPException(404, { message: 'Medida não encontrada' });
+};
+
 export const me = new Hono<Env>()
+  // Diário de saúde (exige consentimento health_data).
+  .get('/health-metrics', requireAuth, validate('query', BodyMetricsQuerySchema), async (c) => {
+    const r = await listBodyMetrics(
+      createDb(c.env.DATABASE_URL),
+      sessionUser(c).id,
+      c.req.valid('query'),
+      new Date(),
+    );
+    return r.ok ? c.json(r.value) : metricFailure(r.reason);
+  })
+  .post(
+    '/health-metrics',
+    requireAuth,
+    validate('json', CreateBodyMetricRequestSchema),
+    async (c) => {
+      const r = await createBodyMetric(
+        createDb(c.env.DATABASE_URL),
+        sessionUser(c).id,
+        c.req.valid('json'),
+        new Date(),
+      );
+      return r.ok ? c.json(r.value, 201) : metricFailure(r.reason);
+    },
+  )
+  .delete(
+    '/health-metrics/:metricId',
+    requireAuth,
+    validate('param', z.object({ metricId: IdSchema })),
+    async (c) => {
+      const r = await deleteBodyMetric(
+        createDb(c.env.DATABASE_URL),
+        sessionUser(c).id,
+        c.req.valid('param').metricId,
+      );
+      return r.ok ? c.body(null, 204) : metricFailure(r.reason);
+    },
+  )
   // LGPD: consentimentos (aceites e revogações) e exclusão da conta.
   .get('/consents', requireAuth, async (c) =>
     c.json(await getConsents(createDb(c.env.DATABASE_URL), sessionUser(c).id)),
