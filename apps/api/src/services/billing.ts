@@ -156,7 +156,13 @@ export async function settlePaid(db: Db, paymentId: string, now: Date): Promise<
       UPDATE payments SET status = 'paid', paid_at = ${ts(now)}, failure_reason = NULL,
         pix_copy_paste = NULL, updated_at = ${ts(now)}
       WHERE id = ${paymentId}::uuid AND status IN ('pending', 'failed', 'canceled')
-      RETURNING id, user_id, kind, subscription_id, pack_category_id, pack_quantity
+      RETURNING id, user_id, kind, subscription_id, pack_category_id, pack_quantity, amount_cents
+    ),
+    email AS (
+      INSERT INTO email_outbox (id, kind, user_id, data)
+      SELECT gen_random_uuid(), 'payment_confirmed', user_id,
+             jsonb_build_object('paymentId', id, 'paymentKind', kind, 'amountCents', amount_cents)
+      FROM paid
     ),
     credit AS (
       INSERT INTO checkin_credits (id, user_id, payment_id, category_id, quantity_total, expires_at)
@@ -200,7 +206,14 @@ export async function settleFailed(
       UPDATE payments SET status = ${status}::payment_status, failure_reason = ${reason},
         pix_copy_paste = NULL, updated_at = ${ts(now)}
       WHERE id = ${paymentId}::uuid AND status = 'pending'
-      RETURNING subscription_id
+      RETURNING id, user_id, kind, amount_cents, subscription_id
+    ),
+    email AS (
+      -- Só recusa avisa; Pix que expirou/foi cancelado não é erro do atleta.
+      INSERT INTO email_outbox (id, kind, user_id, data)
+      SELECT gen_random_uuid(), 'payment_failed', user_id,
+             jsonb_build_object('paymentId', id, 'paymentKind', kind, 'amountCents', amount_cents)
+      FROM failed WHERE ${status} = 'failed'
     ),
     sub AS (
       UPDATE subscriptions s SET status = 'canceled', canceled_at = ${ts(now)}, updated_at = ${ts(now)}
@@ -558,9 +571,16 @@ export async function sweepBilling(db: Db, now: Date): Promise<void> {
     db.execute(sql`UPDATE subscriptions SET status = 'canceled', updated_at = ${ts(now)}
       WHERE status IN ('active', 'past_due') AND canceled_at IS NOT NULL
         AND current_period_end <= ${ts(now)}`),
-    db.execute(sql`UPDATE subscriptions SET status = 'past_due', updated_at = ${ts(now)}
-      WHERE status = 'active' AND canceled_at IS NULL
-        AND current_period_end < ${ts(now)} - ${RENEWAL_GRACE}`),
+    db.execute(sql`WITH due AS (
+        UPDATE subscriptions SET status = 'past_due', updated_at = ${ts(now)}
+        WHERE status = 'active' AND canceled_at IS NULL
+          AND current_period_end < ${ts(now)} - ${RENEWAL_GRACE}
+        RETURNING id, user_id
+      )
+      INSERT INTO email_outbox (id, kind, user_id, data)
+      SELECT gen_random_uuid(), 'subscription_past_due', user_id,
+             jsonb_build_object('subscriptionId', id)
+      FROM due`),
     db.execute(sql`UPDATE subscriptions SET status = 'canceled', canceled_at = ${ts(now)},
         updated_at = ${ts(now)}
       WHERE status = 'pending' AND created_at < ${ts(now)} - interval '24 hours'`),

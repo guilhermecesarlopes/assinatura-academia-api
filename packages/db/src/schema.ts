@@ -115,6 +115,16 @@ export const users = pgTable(
 
 // Consentimentos LGPD: registro só de inclusão (prova de quando e qual versão foi aceita ou
 // revogada). O estado atual é o último registro de cada tipo. Fica mesmo após excluir a conta.
+export const emailKind = pgEnum('email_kind', [
+  'welcome',
+  'gym_registered',
+  'gym_approved',
+  'gym_rejected',
+  'payment_confirmed',
+  'payment_failed',
+  'subscription_past_due',
+]);
+export const emailStatus = pgEnum('email_status', ['pending', 'sent', 'failed', 'skipped']);
 export const consentKind = pgEnum('consent_kind', ['terms', 'privacy', 'health_data', 'marketing']);
 
 export const userConsents = pgTable(
@@ -732,4 +742,27 @@ export const auditLogs = pgTable(
     metadata: jsonb('metadata'),
   },
   (t) => [index('audit_logs_entity_idx').on(t.entity, t.entityId)],
+);
+
+// ─── E-mails transacionais ──────────────────────────────────────────────────
+// Fila: o pedido de e-mail é gravado no mesmo comando da mudança de estado e o cron envia
+// (com nova tentativa e chave de idempotência = id). O endereço vem de users na hora do envio;
+// data guarda só o necessário para o texto (ids, valores, nome da academia), nunca o e-mail.
+export const emailOutbox = pgTable(
+  'email_outbox',
+  {
+    ...base,
+    kind: emailKind('kind').notNull(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    data: jsonb('data').notNull().default({}),
+    status: emailStatus('status').notNull().default('pending'),
+    attempts: smallint('attempts').notNull().default(0),
+    nextAttemptAt: timestamp('next_attempt_at', { withTimezone: true }).notNull().defaultNow(),
+    sentAt: timestamp('sent_at', { withTimezone: true }),
+    providerId: text('provider_id'),
+    lastError: text('last_error'),
+  },
+  (t) => [index('email_outbox_pending_idx').on(t.status, t.nextAttemptAt)],
 );

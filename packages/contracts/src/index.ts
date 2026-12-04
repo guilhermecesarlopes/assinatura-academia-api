@@ -6,6 +6,7 @@ export * from './catalogAdmin';
 export * from './categories';
 export * from './checkins';
 export * from './common';
+export * from './emails';
 export * from './gyms';
 export * from './health';
 export * from './payments';
