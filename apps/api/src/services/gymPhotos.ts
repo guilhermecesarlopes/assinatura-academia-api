@@ -1,7 +1,7 @@
 import type { GymPhoto, GymPhotoType } from '@assinatura-academia/contracts';
 import { MAX_GYM_PHOTO_BYTES, MAX_GYM_PHOTOS } from '@assinatura-academia/contracts';
 import type { Db } from '@assinatura-academia/db';
-import { and, asc, eq, inArray, schema, sql } from '@assinatura-academia/db';
+import { and, asc, desc, eq, inArray, schema, sql } from '@assinatura-academia/db';
 import { uuidv7 } from 'uuidv7';
 
 const { gymPhotos, auditLogs } = schema;
@@ -26,16 +26,67 @@ export async function listGymPhotos(db: Db, gymIds: readonly string[]) {
   const byGym = new Map<string, GymPhoto[]>();
   if (gymIds.length === 0) return byGym;
   const rows = await db
-    .select({ id: gymPhotos.id, gymId: gymPhotos.gymId })
+    .select({ id: gymPhotos.id, gymId: gymPhotos.gymId, isFacade: gymPhotos.isFacade })
     .from(gymPhotos)
     .where(inArray(gymPhotos.gymId, [...gymIds]))
-    .orderBy(asc(gymPhotos.createdAt));
+    .orderBy(desc(gymPhotos.isFacade), asc(gymPhotos.createdAt));
   for (const r of rows) {
     const list = byGym.get(r.gymId) ?? [];
-    list.push({ id: r.id, path: photoPath(r.id) });
+    list.push({ id: r.id, path: photoPath(r.id), isFacade: r.isFacade });
     byGym.set(r.gymId, list);
   }
   return byGym;
+}
+
+// Só a foto de fachada de cada academia (miniatura da busca).
+export async function facadePhotos(db: Db, gymIds: readonly string[]) {
+  const byGym = new Map<string, GymPhoto>();
+  if (gymIds.length === 0) return byGym;
+  const rows = await db
+    .select({ id: gymPhotos.id, gymId: gymPhotos.gymId })
+    .from(gymPhotos)
+    .where(and(inArray(gymPhotos.gymId, [...gymIds]), eq(gymPhotos.isFacade, true)));
+  for (const r of rows) byGym.set(r.gymId, { id: r.id, path: photoPath(r.id), isFacade: true });
+  return byGym;
+}
+
+// Marca a foto como fachada (e desmarca a anterior) com auditoria, numa transação.
+export async function setFacadePhoto(
+  db: Db,
+  input: { gymId: string; photoId: string; actorId: string },
+): Promise<GymPhoto | null> {
+  const [photo] = await db
+    .select({ id: gymPhotos.id })
+    .from(gymPhotos)
+    .where(and(eq(gymPhotos.id, input.photoId), eq(gymPhotos.gymId, input.gymId)));
+  if (!photo) return null;
+  await db.batch([
+    db
+      .update(gymPhotos)
+      .set({ isFacade: false, updatedAt: new Date() })
+      .where(and(eq(gymPhotos.gymId, input.gymId), eq(gymPhotos.isFacade, true))),
+    db
+      .update(gymPhotos)
+      .set({ isFacade: true, updatedAt: new Date() })
+      .where(eq(gymPhotos.id, input.photoId)),
+    db.insert(auditLogs).values({
+      actorId: input.actorId,
+      action: 'gym.photo_facade_set',
+      entity: 'gym',
+      entityId: input.gymId,
+      metadata: { photoId: input.photoId },
+    }),
+  ]);
+  return { id: input.photoId, path: photoPath(input.photoId), isFacade: true };
+}
+
+export async function hasFacadePhoto(db: Db, gymId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: gymPhotos.id })
+    .from(gymPhotos)
+    .where(and(eq(gymPhotos.gymId, gymId), eq(gymPhotos.isFacade, true)))
+    .limit(1);
+  return Boolean(row);
 }
 
 export type PhotoRejection = 'invalid_type' | 'too_large' | 'empty';
@@ -87,7 +138,7 @@ export async function addGymPhoto(
     await bucket.delete(objectKey);
     return { ok: false, reason: 'limit' };
   }
-  return { ok: true, photo: { id, path: photoPath(id) } };
+  return { ok: true, photo: { id, path: photoPath(id), isFacade: false } };
 }
 
 export async function removeGymPhoto(

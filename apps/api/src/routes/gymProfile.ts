@@ -14,7 +14,7 @@ import { requireGymRole, sessionUser } from '../middleware/auth';
 import { ApiFailure } from '../middleware/error';
 import { validate } from '../middleware/validate';
 import type { PhotoRejection } from '../services/gymPhotos';
-import { addGymPhoto, checkPhoto, removeGymPhoto } from '../services/gymPhotos';
+import { addGymPhoto, checkPhoto, removeGymPhoto, setFacadePhoto } from '../services/gymPhotos';
 import { getGymProfile, updateGymProfile } from '../services/gymProfile';
 
 // Perfil da academia. Montado em /gyms/:gymId/profile.
@@ -78,6 +78,17 @@ export const gymPhotosTeam = new Hono<Env>()
       throw new ApiFailure(409, 'conflict', `Limite de ${MAX_GYM_PHOTOS} fotos atingido`);
     }
     return rejectPhoto(result.reason);
+  })
+  // Marca a foto como a fachada da academia (a anterior deixa de ser).
+  .put('/:photoId/facade', requireGymRole('owner', 'manager'), photoParams, async (c) => {
+    const { gymId, photoId } = c.req.valid('param');
+    const photo = await setFacadePhoto(createDb(c.env.DATABASE_URL), {
+      gymId,
+      photoId,
+      actorId: sessionUser(c).id,
+    });
+    if (!photo) throw new HTTPException(404, { message: 'Foto não encontrada' });
+    return c.json(GymPhotoSchema.parse(photo));
   })
   .delete('/:photoId', requireGymRole('owner', 'manager'), photoParams, async (c) => {
     const bucket = bucketOf(c.env.PHOTOS);

@@ -1,0 +1,2 @@
+ALTER TABLE "gym_photos" ADD COLUMN "is_facade" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+CREATE UNIQUE INDEX "gym_photos_one_facade" ON "gym_photos" USING btree ("gym_id") WHERE "gym_photos"."is_facade";

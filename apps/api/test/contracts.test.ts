@@ -1,4 +1,5 @@
 import {
+  GymSummarySchema,
   AdminDashboardSchema,
   BillingIntervalSchema,
   CapacityDayRequestSchema,
@@ -175,5 +176,25 @@ describe('validações de entrada', () => {
     expect(
       AdminDashboardSchema.safeParse({ ...zero, gyms: { approved: -1, pending: 0 } }).success,
     ).toBe(false);
+  });
+});
+
+describe('foto da fachada no contrato', () => {
+  const summary = {
+    id: '0190a5f8-1c2b-7c3d-8e4f-5a6b7c8d9e0f',
+    name: 'Academia',
+    slug: 'academia',
+    category: { id: '0190a5f8-1c2b-7c3d-8e4f-5a6b7c8d9e10', name: 'Prata', rank: 2 },
+    latitude: -20.2,
+    longitude: -50.9,
+    distanceM: 100,
+    modalities: [],
+    occupancyNow: null,
+  };
+  it('a busca sempre informa a fachada (ou null)', () => {
+    expect(GymSummarySchema.safeParse(summary).success).toBe(false);
+    expect(GymSummarySchema.safeParse({ ...summary, facadePhoto: null }).success).toBe(true);
+    const photo = { id: summary.id, path: `/gym-photos/${summary.id}`, isFacade: true };
+    expect(GymSummarySchema.safeParse({ ...summary, facadePhoto: photo }).success).toBe(true);
   });
 });
