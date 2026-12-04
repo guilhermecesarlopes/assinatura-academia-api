@@ -12,10 +12,16 @@ APP_VERSION = "0.0.0"
 ALLOWED_ORIGIN = "http://localhost:3000"
 BETTER_AUTH_URL = "http://localhost:8787"
 
+# Expira check-ins pendentes fora da janela (triggers não são herdados pelos envs).
+[triggers]
+crons = ["* * * * *"]
+
 [env.staging]
 name = "assinatura-academia-api-staging"
 vars = { APP_VERSION = "0.0.0", ALLOWED_ORIGIN = "https://assinatura-academia-web-staging.guilherme-lopes-08a.workers.dev", BETTER_AUTH_URL = "https://assinatura-academia-api-staging.guilherme-lopes-08a.workers.dev" }
+triggers = { crons = ["* * * * *"] }
 
 [env.production]
 name = "assinatura-academia-api"
 vars = { APP_VERSION = "0.0.0", ALLOWED_ORIGIN = "https://assinatura-academia-web.guilherme-lopes-08a.workers.dev", BETTER_AUTH_URL = "https://assinatura-academia-api.guilherme-lopes-08a.workers.dev" }
+triggers = { crons = ["* * * * *"] }

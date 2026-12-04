@@ -13,8 +13,23 @@ const CODES: Record<number, string> = {
   429: 'rate_limited',
 };
 
+// Erro com código próprio (ex.: recusa de check-in), além do código derivado do status.
+export class ApiFailure extends Error {
+  constructor(
+    readonly status: 409 | 422,
+    readonly code: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
 // Nunca devolve stack trace nem detalhes internos ao cliente.
 export const errorHandler: ErrorHandler = (err, c) => {
+  if (err instanceof ApiFailure) {
+    const body: ApiError = { error: { code: err.code, message: err.message } };
+    return c.json(body, err.status);
+  }
   if (err instanceof HTTPException) {
     const body: ApiError = {
       error: { code: CODES[err.status] ?? 'http_error', message: err.message },
