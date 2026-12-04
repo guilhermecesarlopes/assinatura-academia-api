@@ -1,6 +1,7 @@
 import type { GymProfile, UpdateGymProfileRequest } from '@assinatura-academia/contracts';
 import type { Db } from '@assinatura-academia/db';
 import { asc, eq, inArray, schema } from '@assinatura-academia/db';
+import { listGymPhotos } from './gymPhotos';
 
 const { gyms, categories, modalities, gymModalities, auditLogs } = schema;
 
@@ -29,17 +30,21 @@ export async function getGymProfile(db: Db, gymId: string): Promise<GymProfile |
     .innerJoin(categories, eq(categories.id, gyms.categoryId))
     .where(eq(gyms.id, gymId));
   if (!gym) return null;
-  const mods = await db
-    .select({ id: modalities.id, name: modalities.name })
-    .from(gymModalities)
-    .innerJoin(modalities, eq(modalities.id, gymModalities.modalityId))
-    .where(eq(gymModalities.gymId, gymId))
-    .orderBy(asc(modalities.name));
+  const [mods, photos] = await Promise.all([
+    db
+      .select({ id: modalities.id, name: modalities.name })
+      .from(gymModalities)
+      .innerJoin(modalities, eq(modalities.id, gymModalities.modalityId))
+      .where(eq(gymModalities.gymId, gymId))
+      .orderBy(asc(modalities.name)),
+    listGymPhotos(db, [gymId]),
+  ]);
   const { categoryId, categoryName, categoryRank, ...rest } = gym;
   return {
     ...rest,
     category: { id: categoryId, name: categoryName, rank: categoryRank },
     modalities: mods,
+    photos: photos.get(gymId) ?? [],
   };
 }
 

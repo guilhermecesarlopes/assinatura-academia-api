@@ -373,6 +373,27 @@ export const gymModalities = pgTable(
   (t) => [primaryKey({ columns: [t.gymId, t.modalityId] })],
 );
 
+// Fotos da academia. O arquivo fica no R2 (binding PHOTOS da API); aqui só a referência.
+// Servidas pela própria API (GET /gym-photos/:id), sem bucket público.
+export const gymPhotos = pgTable(
+  'gym_photos',
+  {
+    ...base,
+    gymId: uuid('gym_id')
+      .notNull()
+      .references(() => gyms.id, { onDelete: 'cascade' }),
+    objectKey: text('object_key').notNull().unique(),
+    contentType: text('content_type').notNull(),
+    sizeBytes: integer('size_bytes').notNull(),
+    createdBy: uuid('created_by').references(() => users.id),
+  },
+  (t) => [
+    index('gym_photos_gym_idx').on(t.gymId, t.createdAt),
+    check('gym_photos_type', sql`${t.contentType} IN ('image/jpeg', 'image/png', 'image/webp')`),
+    check('gym_photos_size', sql`${t.sizeBytes} BETWEEN 1 AND 2097152`),
+  ],
+);
+
 // Capacidade por faixa de horário e dia da semana (0 = domingo). Sem regra → default_hourly_capacity.
 export const gymCapacityRules = pgTable(
   'gym_capacity_rules',
