@@ -209,6 +209,13 @@ export const admin = new Hono<Env>()
       if (result.reason === 'category_not_found') {
         throw new HTTPException(400, { message: 'categoryId: categoria não encontrada' });
       }
+      if (result.reason === 'facade_missing') {
+        throw new ApiFailure(
+          422,
+          'facade_missing',
+          'A academia precisa enviar a foto da fachada antes de ser aprovada',
+        );
+      }
       throw new ApiFailure(
         409,
         'conflict',

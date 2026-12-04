@@ -396,9 +396,14 @@ export const gymPhotos = pgTable(
     contentType: text('content_type').notNull(),
     sizeBytes: integer('size_bytes').notNull(),
     createdBy: uuid('created_by').references(() => users.id),
+    isFacade: boolean('is_facade').notNull().default(false),
   },
   (t) => [
     index('gym_photos_gym_idx').on(t.gymId, t.createdAt),
+    // No máximo uma foto de fachada por academia.
+    uniqueIndex('gym_photos_one_facade')
+      .on(t.gymId)
+      .where(sql`${t.isFacade}`),
     check('gym_photos_type', sql`${t.contentType} IN ('image/jpeg', 'image/png', 'image/webp')`),
     check('gym_photos_size', sql`${t.sizeBytes} BETWEEN 1 AND 2097152`),
   ],

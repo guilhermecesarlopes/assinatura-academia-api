@@ -107,6 +107,15 @@ describe('fotos da academia', () => {
     expect((await upload(owner, big)).status).toBe(413);
   });
 
+  it('marcar fachada: só dono e gestor; id inválido 400', async () => {
+    const facade = (app: ReturnType<typeof createApp>, photoId = OTHER_GYM) =>
+      app.request(`/gyms/${GYM}/photos/${photoId}/facade`, { method: 'PUT' }, env);
+    expect((await facade(as(null))).status).toBe(401);
+    expect((await facade(as('athlete'))).status).toBe(403);
+    expect((await facade(as('gym_staff', 'receptionist'))).status).toBe(403);
+    expect((await facade(as('gym_staff', 'owner'), 'x')).status).toBe(400);
+  });
+
   it('sem bucket configurado: 503', async () => {
     expect((await upload(as('gym_staff', 'owner'), jpeg)).status).toBe(503);
   });

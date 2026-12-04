@@ -9,6 +9,7 @@ import type {
 import type { Db } from '@assinatura-academia/db';
 import { asc, desc, eq, inArray, schema, sql } from '@assinatura-academia/db';
 import { uuidv7 } from 'uuidv7';
+import { hasFacadePhoto } from './gymPhotos';
 import { pgErrorCode } from './checkins';
 import { encodeOffsetCursor } from './pagination';
 
@@ -218,7 +219,11 @@ const EMAIL_KIND: Partial<Record<GymReviewDecision['decision'], string>> = {
 };
 
 export type ReviewGymResult =
-  { ok: true } | { ok: false; reason: 'not_found' | 'invalid_transition' | 'category_not_found' };
+  | { ok: true }
+  | {
+      ok: false;
+      reason: 'not_found' | 'invalid_transition' | 'category_not_found' | 'facade_missing';
+    };
 
 // Muda o status e grava a auditoria num comando só (a auditoria só existe se a mudança valeu).
 export async function reviewGym(
@@ -237,6 +242,8 @@ export async function reviewGym(
       .from(categories)
       .where(eq(categories.id, decision.categoryId));
     if (!category) return { ok: false, reason: 'category_not_found' };
+    // Foto da fachada é obrigatória: é a miniatura que o atleta vê no mapa e na lista.
+    if (!(await hasFacadePhoto(db, gymId))) return { ok: false, reason: 'facade_missing' };
   }
 
   const from = FROM_STATUS[decision.decision];

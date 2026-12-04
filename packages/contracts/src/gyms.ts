@@ -32,6 +32,21 @@ export const occupancyLevel = (used: number, capacity: number): OccupancyLevel =
   return 'free';
 };
 
+// Fotos da academia. path é relativo à API (GET /gym-photos/:id, público e com cache longo):
+// o web usa pelo proxy (/api + path) e o app com a URL da API na frente.
+export const MAX_GYM_PHOTOS = 8;
+export const MAX_GYM_PHOTO_BYTES = 2 * 1024 * 1024;
+export const GymPhotoTypeSchema = z.enum(['image/jpeg', 'image/png', 'image/webp']);
+export type GymPhotoType = z.infer<typeof GymPhotoTypeSchema>;
+
+export const GymPhotoSchema = z.object({
+  id: IdSchema,
+  path: z.string().startsWith('/gym-photos/'),
+  // Foto da fachada: no máximo uma por academia; obrigatória para aprovar. Vem primeiro na lista.
+  isFacade: z.boolean(),
+});
+export type GymPhoto = z.infer<typeof GymPhotoSchema>;
+
 export const GymSummarySchema = z.object({
   id: IdSchema,
   name: z.string().min(1),
@@ -42,6 +57,8 @@ export const GymSummarySchema = z.object({
   distanceM: z.number().int().nonnegative(),
   modalities: z.array(z.string()),
   occupancyNow: SlotOccupancySchema.nullable(),
+  // Foto da fachada (miniatura da lista e do mapa); null enquanto a academia não enviou.
+  facadePhoto: GymPhotoSchema.nullable(),
 });
 export type GymSummary = z.infer<typeof GymSummarySchema>;
 
@@ -63,19 +80,6 @@ export const GymDetailQuerySchema = z.object({
   lng: z.coerce.number().pipe(LongitudeSchema),
 });
 export type GymDetailQuery = z.infer<typeof GymDetailQuerySchema>;
-
-// Fotos da academia. path é relativo à API (GET /gym-photos/:id, público e com cache longo):
-// o web usa pelo proxy (/api + path) e o app com a URL da API na frente.
-export const MAX_GYM_PHOTOS = 8;
-export const MAX_GYM_PHOTO_BYTES = 2 * 1024 * 1024;
-export const GymPhotoTypeSchema = z.enum(['image/jpeg', 'image/png', 'image/webp']);
-export type GymPhotoType = z.infer<typeof GymPhotoTypeSchema>;
-
-export const GymPhotoSchema = z.object({
-  id: IdSchema,
-  path: z.string().startsWith('/gym-photos/'),
-});
-export type GymPhoto = z.infer<typeof GymPhotoSchema>;
 
 export const GymDetailSchema = GymSummarySchema.extend({
   addressLine: z.string(),

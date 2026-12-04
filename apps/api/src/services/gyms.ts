@@ -8,7 +8,7 @@ import type {
 import type { Db } from '@assinatura-academia/db';
 import { and, asc, eq, gte, inArray, lte, schema, sql } from '@assinatura-academia/db';
 import type { GymCapacityInput } from './capacity';
-import { listGymPhotos } from './gymPhotos';
+import { facadePhotos, listGymPhotos } from './gymPhotos';
 import {
   daySlotStarts,
   loadCapacityRules,
@@ -96,10 +96,11 @@ export async function searchGyms(
   const page = rows.slice(0, query.limit);
   const ids = page.map((r) => r.id);
   const slot = slotStartOf(now);
-  const [mods, rules, reserved] = await Promise.all([
+  const [mods, rules, reserved, facades] = await Promise.all([
     modalitiesByGym(db, ids),
     loadCapacityRules(db, ids),
     loadReservedSlots(db, ids, [slot]),
+    facadePhotos(db, ids),
   ]);
 
   const items: GymSummary[] = page.map((r) => {
@@ -118,6 +119,7 @@ export async function searchGyms(
       distanceM: Math.round(Number(r.distance)),
       modalities: mods.get(r.id) ?? [],
       occupancyNow: slotOccupancy(capacity, slot, reserved(r.id, slot)),
+      facadePhoto: facades.get(r.id) ?? null,
     };
   });
 
@@ -176,5 +178,6 @@ export async function getGymDetail(
     checkinRadiusM: gym.checkinRadiusM,
     todaySlots: slots.map((s) => slotOccupancy(capacity, s, reserved(gym.id, s))),
     photos: photos.get(gym.id) ?? [],
+    facadePhoto: photos.get(gym.id)?.find((ph) => ph.isFacade) ?? null,
   };
 }
