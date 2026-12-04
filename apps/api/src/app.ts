@@ -6,6 +6,7 @@ import { createAuth, defaultDeps } from './auth';
 import type { Deps, Env } from './env';
 import { errorHandler } from './middleware/error';
 import { admin } from './routes/admin';
+import { catalog } from './routes/catalog';
 import { checkins } from './routes/checkins';
 import { gymCapacity } from './routes/gymCapacity';
 import { gymCheckins } from './routes/gymCheckins';
@@ -32,6 +33,7 @@ export function createApp(overrides: Partial<Deps> = {}) {
 
   app.route('/health', health);
   app.route('/me', me);
+  app.route('/', catalog);
   app.route('/admin', admin);
   app.route('/checkins', checkins);
   app.route('/gyms/:gymId/capacity', gymCapacity);
