@@ -10,6 +10,7 @@ import { catalog } from './routes/catalog';
 import { checkins } from './routes/checkins';
 import { gymCapacity } from './routes/gymCapacity';
 import { gymCheckins } from './routes/gymCheckins';
+import { gymPayoutsRoutes } from './routes/gymPayouts';
 import { gyms } from './routes/gyms';
 import { health } from './routes/health';
 import { me } from './routes/me';
@@ -44,6 +45,7 @@ export function createApp(overrides: Partial<Deps> = {}) {
   app.route('/checkins', checkins);
   app.route('/gyms/:gymId/capacity', gymCapacity);
   app.route('/gyms/:gymId/checkins', gymCheckins);
+  app.route('/gyms/:gymId/payouts', gymPayoutsRoutes);
   app.route('/gyms', gyms);
 
   app.notFound((c) =>

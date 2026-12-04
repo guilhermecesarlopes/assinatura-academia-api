@@ -513,11 +513,19 @@ export const payouts = pgTable(
     status: payoutStatus('status').notNull().default('open'),
     pagarmeTransferId: text('pagarme_transfer_id').unique(),
     paidAt: tstz('paid_at'),
+    // Comprovante da transferência (id do Pix/TED ou da Appmax) e motivo de falha (ADR 0005).
+    reference: text('reference'),
+    failureReason: text('failure_reason'),
   },
   (t) => [
     uniqueIndex('payouts_gym_period_uq').on(t.gymId, t.periodStart),
     check('payouts_period', sql`${t.periodEnd} >= ${t.periodStart}`),
     check('payouts_total', sql`${t.totalCents} >= 0`),
+    check(
+      'payouts_paid',
+      sql`${t.status} <> 'paid' OR (${t.paidAt} IS NOT NULL AND ${t.reference} IS NOT NULL)`,
+    ),
+    index('payouts_status_idx').on(t.status),
   ],
 );
 
