@@ -3,9 +3,13 @@ main = "src/index.ts"
 account_id = "08a57b6fc07fb6bec9e92a4903dc81fe"
 compatibility_date = "2026-10-01"
 compatibility_flags = ["nodejs_compat"]
+# Mantém as variáveis criadas no painel (ex.: EMAIL_TEST_RECIPIENT em staging) a cada deploy.
+keep_vars = true
 
-# Segredos (DATABASE_URL, BETTER_AUTH_SECRET, GOOGLE_CLIENT_SECRET, APPMAX_CLIENT_ID, APPMAX_CLIENT_SECRET) via secret do Worker
+# Segredos (DATABASE_URL, BETTER_AUTH_SECRET, GOOGLE_CLIENT_SECRET, APPMAX_CLIENT_ID, APPMAX_CLIENT_SECRET,
+# RESEND_API_KEY) via secret do Worker
 # (painel da Cloudflare ou `wrangler secret put`). Em dev local: apps/api/.dev.vars (pnpm setup:env).
+# EMAIL_TEST_RECIPIENT (opcional): variável comum no painel; manda todos os e-mails para esse endereço.
 
 [vars]
 APP_VERSION = "0.0.0"
