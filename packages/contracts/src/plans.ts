@@ -35,7 +35,8 @@ export const SubscriptionSchema = z.object({
 });
 export type Subscription = z.infer<typeof SubscriptionSchema>;
 
-// MVP: só cartão. O número do cartão nunca passa pela API: o app manda o token do Pagar.me.
+// MVP: só cartão. O número do cartão nunca passa pela API: o app manda o token gerado pelo
+// script da Appmax no front (ADR 0005).
 export const CreateSubscriptionRequestSchema = z.object({
   planId: IdSchema,
   paymentMethod: z.literal('credit_card'),

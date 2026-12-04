@@ -10,6 +10,12 @@ export type Bindings = {
   BETTER_AUTH_URL: string;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
+  // Appmax (ADR 0005). URLs no wrangler.toml (sandbox ou produção); chaves como secret do Worker
+  // (em dev, no .dev.vars). Sem chaves, as rotas de pagamento respondem 503.
+  APPMAX_AUTH_URL: string;
+  APPMAX_API_URL: string;
+  APPMAX_CLIENT_ID?: string;
+  APPMAX_CLIENT_SECRET?: string;
 };
 
 export type SessionUser = {
