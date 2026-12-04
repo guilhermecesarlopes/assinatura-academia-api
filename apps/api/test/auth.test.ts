@@ -33,6 +33,7 @@ function appWith(session: SessionUser | null) {
     resolveSession: async () => session,
     gymRoleOf: async (_env, gymId, userId) =>
       gymId === GYM && userId === 'user-gym_staff' ? 'receptionist' : null,
+    appmax: () => null,
   };
   return new Hono<Env>()
     .use(

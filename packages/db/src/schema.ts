@@ -410,6 +410,12 @@ export const payments = pgTable(
     pagarmeChargeId: text('pagarme_charge_id').unique(),
     // Pedido no provedor (Appmax): cada cobrança, inclusive renovação de assinatura, é um pedido.
     providerOrderId: text('provider_order_id').unique(),
+    // Pacote avulso comprado: os créditos só nascem quando o pagamento é confirmado.
+    packCategoryId: uuid('pack_category_id').references(() => categories.id),
+    packQuantity: smallint('pack_quantity'),
+    // Pix pendente: copia e cola e validade, para o app mostrar de novo.
+    pixCopyPaste: text('pix_copy_paste'),
+    pixExpiresAt: tstz('pix_expires_at'),
     paidAt: tstz('paid_at'),
     failureReason: text('failure_reason'),
   },
@@ -421,6 +427,10 @@ export const payments = pgTable(
       sql`(${t.kind} = 'subscription_charge') = (${t.subscriptionId} IS NOT NULL)`,
     ),
     check('payments_paid_at', sql`${t.status} <> 'paid' OR ${t.paidAt} IS NOT NULL`),
+    check(
+      'payments_pack',
+      sql`${t.kind} <> 'checkin_pack' OR (${t.packCategoryId} IS NOT NULL AND ${t.packQuantity} BETWEEN 1 AND 50)`,
+    ),
   ],
 );
 

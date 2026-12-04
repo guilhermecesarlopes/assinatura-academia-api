@@ -1,4 +1,5 @@
 import type { GymMemberRole, UserRole } from '@assinatura-academia/contracts';
+import type { AppmaxClient } from './services/appmax';
 
 // Bindings disponíveis no Worker. Adicione aqui todo segredo/variável nova.
 export type Bindings = {
@@ -16,6 +17,8 @@ export type Bindings = {
   APPMAX_API_URL: string;
   APPMAX_CLIENT_ID?: string;
   APPMAX_CLIENT_SECRET?: string;
+  // Segredo (32 a 64 caracteres) configurado no painel da Appmax para assinar os webhooks.
+  APPMAX_WEBHOOK_SECRET?: string;
 };
 
 export type SessionUser = {
@@ -28,6 +31,8 @@ export type SessionUser = {
 export type Deps = {
   resolveSession: (headers: Headers, env: Bindings) => Promise<SessionUser | null>;
   gymRoleOf: (env: Bindings, gymId: string, userId: string) => Promise<GymMemberRole | null>;
+  // Cliente da Appmax (null = chaves não configuradas). Os testes injetam um falso.
+  appmax: (env: Bindings) => AppmaxClient | null;
 };
 
 export type Env = {

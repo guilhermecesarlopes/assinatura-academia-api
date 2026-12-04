@@ -36,6 +36,20 @@
       "when": 1796355114186,
       "tag": "0004_contas_repasse",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796355321027,
+      "tag": "0005_pacotes_avulsos",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796355396724,
+      "tag": "0006_pix_pendente",
+      "breakpoints": true
     }
   ]
 }
