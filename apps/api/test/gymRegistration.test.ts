@@ -11,6 +11,7 @@ const env = {
   BETTER_AUTH_URL: 'http://localhost:8787',
   APPMAX_AUTH_URL: 'https://auth.sandboxappmax.com.br',
   APPMAX_API_URL: 'https://api.sandboxappmax.com.br',
+  APPMAX_SCRIPT_URL: 'https://scripts.sandboxappmax.com.br/appmax.min.js',
 };
 const ID = '0190a5f8-1c2b-7c3d-8e4f-5a6b7c8d9e0f';
 const as = (role: SessionUser['role'] | null) =>
