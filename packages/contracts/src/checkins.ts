@@ -58,6 +58,10 @@ export const CheckinSchema = z.object({
 });
 export type Checkin = z.infer<typeof CheckinSchema>;
 
+// Check-in mais recente do atleta nas últimas 24 h (aba Check-in do app). null se não houver.
+export const CurrentCheckinResponseSchema = z.object({ checkin: CheckinSchema.nullable() });
+export type CurrentCheckinResponse = z.infer<typeof CurrentCheckinResponseSchema>;
+
 // Item da fila da recepção: o suficiente para conferir o atleta, nada além (LGPD).
 export const ReceptionCheckinSchema = z.object({
   id: IdSchema,

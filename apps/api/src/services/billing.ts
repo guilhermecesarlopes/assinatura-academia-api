@@ -48,6 +48,17 @@ export async function getPayment(
   return toPayment(p, null);
 }
 
+// Últimas cobranças do atleta (assinatura e pacotes), mais recentes primeiro.
+export async function listPayments(db: Db, userId: string, limit = 24): Promise<Payment[]> {
+  const rows = await db
+    .select()
+    .from(payments)
+    .where(eq(payments.userId, userId))
+    .orderBy(desc(payments.createdAt))
+    .limit(limit);
+  return rows.map((p) => toPayment(p, null));
+}
+
 type PaymentRow = typeof payments.$inferSelect;
 
 const toPayment = (p: PaymentRow, qrCodePngBase64: string | null): Payment => ({

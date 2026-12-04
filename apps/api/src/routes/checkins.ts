@@ -8,7 +8,12 @@ import { requireRole, sessionUser } from '../middleware/auth';
 import { ApiFailure } from '../middleware/error';
 import { validate } from '../middleware/validate';
 import { REFUSAL_MESSAGES } from '../services/checkinRules';
-import { closePendingCheckin, createCheckin, getCheckin } from '../services/checkins';
+import {
+  closePendingCheckin,
+  createCheckin,
+  getCheckin,
+  latestCheckin,
+} from '../services/checkins';
 
 // Check-in do atleta. Recusa de regra de negócio = 422 com o código da recusa em error.code.
 const params = validate('param', z.object({ checkinId: IdSchema }));
@@ -25,6 +30,12 @@ export const checkins = new Hono<Env>()
     if (!result.ok) throw new ApiFailure(422, result.code, REFUSAL_MESSAGES[result.code]);
     return c.json(result.checkin, 201);
   })
+  // Antes de /:checkinId.
+  .get('/current', requireRole('athlete'), async (c) =>
+    c.json({
+      checkin: await latestCheckin(createDb(c.env.DATABASE_URL), sessionUser(c).id, new Date()),
+    }),
+  )
   .get('/:checkinId', requireRole('athlete'), params, async (c) => {
     const body = await getCheckin(
       createDb(c.env.DATABASE_URL),

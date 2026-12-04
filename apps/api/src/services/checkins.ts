@@ -7,7 +7,7 @@ import type {
 } from '@assinatura-academia/contracts';
 import { CHECKIN_WINDOW_MINUTES } from '@assinatura-academia/contracts';
 import type { Db } from '@assinatura-academia/db';
-import { and, asc, eq, gt, inArray, schema, sql } from '@assinatura-academia/db';
+import { and, asc, desc, eq, gt, gte, inArray, schema, sql } from '@assinatura-academia/db';
 import { uuidv7 } from 'uuidv7';
 import { z } from 'zod';
 import type { GymCapacityInput } from './capacity';
@@ -305,6 +305,18 @@ export async function getCheckin(
     confirmedAt: row.confirmedAt?.toISOString() ?? null,
     rejectionReason: row.rejectionReason,
   };
+}
+
+// Check-in mais recente do atleta nas últimas 24 h (já com a expiração aplicada).
+export async function latestCheckin(db: Db, userId: string, now: Date): Promise<Checkin | null> {
+  const since = new Date(now.getTime() - 24 * 60 * 60_000);
+  const [row] = await db
+    .select({ id: checkins.id })
+    .from(checkins)
+    .where(and(eq(checkins.userId, userId), gte(checkins.createdAt, since)))
+    .orderBy(desc(checkins.createdAt))
+    .limit(1);
+  return row ? getCheckin(db, row.id, userId, now) : null;
 }
 
 // ─── Fila e decisão da recepção ───────────────────────────────────────────────

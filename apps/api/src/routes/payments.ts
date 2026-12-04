@@ -16,6 +16,7 @@ import type { AppmaxClient } from '../services/appmax';
 import {
   cancelSubscription,
   getPayment,
+  listPayments,
   listActiveCredits,
   purchaseCheckinPack,
   reconcilePayment,
@@ -65,6 +66,10 @@ export const payments = new Hono<Env>()
       }
       throw rejected(result.message);
     },
+  )
+  // Cobranças do atleta. Antes de /:paymentId.
+  .get('/', requireAuth, async (c) =>
+    c.json({ items: await listPayments(createDb(c.env.DATABASE_URL), sessionUser(c).id) }),
   )
   // Status do pagamento (o app consulta enquanto o Pix não é pago). Pendente com pedido na
   // Appmax: consulta lá antes de responder.
