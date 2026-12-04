@@ -49,6 +49,16 @@ export const PaymentSchema = z.object({
 });
 export type Payment = z.infer<typeof PaymentSchema>;
 
+// Configuração pública do checkout com cartão (web e app). O externalId da Appmax é um
+// identificador, não um segredo; sem ele o cartão fica indisponível (enabled: false).
+export const PaymentsConfigSchema = z.object({
+  card: z.discriminatedUnion('enabled', [
+    z.object({ enabled: z.literal(false) }),
+    z.object({ enabled: z.literal(true), scriptUrl: z.url(), externalId: z.string().min(1) }),
+  ]),
+});
+export type PaymentsConfig = z.infer<typeof PaymentsConfigSchema>;
+
 export const CHECKIN_PACK_SIZES = [1, 5, 10] as const;
 export const CHECKIN_PACK_VALIDITY_DAYS = 90;
 

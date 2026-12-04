@@ -231,6 +231,7 @@ describe('GET /admin/integrations/appmax', () => {
     BETTER_AUTH_URL: 'http://localhost:8787',
     APPMAX_AUTH_URL: 'https://auth.sandboxappmax.com.br',
     APPMAX_API_URL: 'https://api.sandboxappmax.com.br',
+    APPMAX_SCRIPT_URL: 'https://scripts.sandboxappmax.com.br/appmax.min.js',
   };
   const as = (role: 'admin' | 'athlete') =>
     createApp({

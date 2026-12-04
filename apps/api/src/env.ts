@@ -16,6 +16,10 @@ export type Bindings = {
   APPMAX_AUTH_URL: string;
   APPMAX_API_URL: string;
   APPMAX_CLIENT_ID?: string;
+  // Script de tokenização do cartão (appmax.js) do ambiente e o external_id da instalação.
+  // Não são segredos: vão para o front em GET /payments/config.
+  APPMAX_SCRIPT_URL: string;
+  APPMAX_EXTERNAL_ID?: string;
   APPMAX_CLIENT_SECRET?: string;
   // Segredo (32 a 64 caracteres) configurado no painel da Appmax para assinar os webhooks.
   APPMAX_WEBHOOK_SECRET?: string;
