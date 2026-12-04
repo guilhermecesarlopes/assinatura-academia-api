@@ -5,6 +5,7 @@ import { secureHeaders } from 'hono/secure-headers';
 import { createAuth, defaultDeps } from './auth';
 import type { Deps, Env } from './env';
 import { errorHandler } from './middleware/error';
+import { requestLog } from './middleware/requestLog';
 import { admin } from './routes/admin';
 import { catalog } from './routes/catalog';
 import { checkins } from './routes/checkins';
@@ -22,6 +23,7 @@ export function createApp(overrides: Partial<Deps> = {}) {
   const deps: Deps = { ...defaultDeps, ...overrides };
   const app = new Hono<Env>();
 
+  app.use('*', requestLog);
   app.use('*', secureHeaders());
   app.use('*', (c, next) => cors({ origin: c.env.ALLOWED_ORIGIN, credentials: true })(c, next));
   app.use(

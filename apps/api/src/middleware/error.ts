@@ -1,6 +1,7 @@
 import type { ApiError } from '@assinatura-academia/contracts';
 import type { ErrorHandler } from 'hono';
 import { HTTPException } from 'hono/http-exception';
+import { errorFields, log } from '../services/log';
 
 const CODES: Record<number, string> = {
   400: 'bad_request',
@@ -36,7 +37,10 @@ export const errorHandler: ErrorHandler = (err, c) => {
     };
     return c.json(body, err.status);
   }
-  console.error(err);
-  const body: ApiError = { error: { code: 'internal_error', message: 'Erro interno' } };
+  const requestId = c.get('requestId');
+  log('error', 'http.error', { requestId, route: c.req.routePath, ...errorFields(err) });
+  const body: ApiError = {
+    error: { code: 'internal_error', message: 'Erro interno', ...(requestId ? { requestId } : {}) },
+  };
   return c.json(body, 500);
 };
