@@ -1,6 +1,7 @@
 import type { IntegrationStatus } from '@assinatura-academia/contracts';
 import {
   AdminGymsQuerySchema,
+  AuditLogsQuerySchema,
   CreatePayoutRuleRequestSchema,
   GymReviewDecisionSchema,
   ClosePayoutsRequestSchema,
@@ -18,6 +19,7 @@ import { requireRole, sessionUser } from '../middleware/auth';
 import { ApiFailure } from '../middleware/error';
 import { validate } from '../middleware/validate';
 import { AppmaxError, appmaxEnvironment, appmaxFromEnv } from '../services/appmax';
+import { listAuditLogs } from '../services/audit';
 import { getGymForAdmin, listGymsForAdmin, reviewGym } from '../services/gymRegistration';
 import { decodeOffsetCursor } from '../services/pagination';
 import { createPayoutRule, listPayoutRules } from '../services/payoutRules';
@@ -148,6 +150,12 @@ export const admin = new Hono<Env>()
       return c.json(payoutDecision(result));
     },
   )
+  .get('/audit-logs', validate('query', AuditLogsQuerySchema), async (c) => {
+    const { cursor, ...query } = c.req.valid('query');
+    const offset = decodeOffsetCursor(cursor);
+    if (offset === null) throw new HTTPException(400, { message: 'cursor: inválido' });
+    return c.json(await listAuditLogs(createDb(c.env.DATABASE_URL), query, offset));
+  })
   .get('/integrations/appmax', async (c) => {
     const client = appmaxFromEnv(c.env);
     const body: IntegrationStatus = {
