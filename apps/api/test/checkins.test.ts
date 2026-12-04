@@ -70,6 +70,11 @@ describe('check-in do atleta', () => {
     });
   });
 
+  it('check-in de hoje só para atleta (não confunde /current com id)', async () => {
+    expect((await call(as(null), 'GET', '/checkins/current')).status).toBe(401);
+    expect((await call(as('admin'), 'GET', '/checkins/current')).status).toBe(403);
+  });
+
   it('id inválido: 400', async () => {
     expect((await call(as('athlete'), 'GET', '/checkins/abc')).status).toBe(400);
     expect((await call(as('athlete'), 'POST', '/checkins/abc/cancel')).status).toBe(400);

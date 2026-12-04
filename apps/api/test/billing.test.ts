@@ -187,3 +187,9 @@ describe('configuração do checkout', () => {
     });
   });
 });
+
+describe('cobranças do atleta', () => {
+  it('exige login', async () => {
+    expect((await app(null).request('/payments', {}, env)).status).toBe(401);
+  });
+});

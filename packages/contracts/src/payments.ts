@@ -59,6 +59,10 @@ export const PaymentsConfigSchema = z.object({
 });
 export type PaymentsConfig = z.infer<typeof PaymentsConfigSchema>;
 
+// Cobranças do atleta (mais recentes primeiro), para a tela da assinatura no app.
+export const PaymentsResponseSchema = z.object({ items: z.array(PaymentSchema) });
+export type PaymentsResponse = z.infer<typeof PaymentsResponseSchema>;
+
 export const CHECKIN_PACK_SIZES = [1, 5, 10] as const;
 export const CHECKIN_PACK_VALIDITY_DAYS = 90;
 
