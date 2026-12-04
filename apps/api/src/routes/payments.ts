@@ -37,6 +37,16 @@ const rejected = (message?: string) =>
   new ApiFailure(422, 'payment_rejected', message ?? 'Pagamento não aprovado');
 
 export const payments = new Hono<Env>()
+  // Antes de /:paymentId. O cartão só aparece com o external_id e as chaves configurados.
+  .get('/config', requireAuth, (c) => {
+    const externalId = c.env.APPMAX_EXTERNAL_ID?.trim();
+    const ready = Boolean(externalId && c.get('deps').appmax(c.env));
+    return c.json(
+      ready && externalId
+        ? { card: { enabled: true, scriptUrl: c.env.APPMAX_SCRIPT_URL, externalId } }
+        : { card: { enabled: false } },
+    );
+  })
   .post(
     '/checkin-packs',
     requireRole('athlete'),

@@ -1,3 +1,4 @@
+import { PaymentsConfigSchema } from '@assinatura-academia/contracts';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../src/app';
 import type { AppmaxClient } from '../src/services/appmax';
@@ -17,6 +18,7 @@ const env = {
   BETTER_AUTH_URL: 'http://localhost:8787',
   APPMAX_AUTH_URL: 'https://auth.sandboxappmax.com.br',
   APPMAX_API_URL: 'https://api.sandboxappmax.com.br',
+  APPMAX_SCRIPT_URL: 'https://scripts.sandboxappmax.com.br/appmax.min.js',
   APPMAX_WEBHOOK_SECRET: 'w'.repeat(40),
 };
 const ID = '0190a5f8-1c2b-7c3d-8e4f-5a6b7c8d9e0f';
@@ -154,5 +156,34 @@ describe('compras: permissões e validação', () => {
     };
     expect((await post(app('athlete'), '/subscriptions', sub)).status).toBe(400);
     expect((await post(app('athlete'), '/subscriptions', { ...sub, customer })).status).toBe(503);
+  });
+});
+
+describe('configuração do checkout', () => {
+  const get = (a: ReturnType<typeof createApp>, extra: Record<string, string> = {}) =>
+    a.request('/payments/config', {}, { ...env, ...extra });
+  const fakeAppmax = {} as AppmaxClient;
+
+  it('exige login', async () => {
+    expect((await get(app(null))).status).toBe(401);
+  });
+  it('sem external_id ou sem chaves, cartão indisponível', async () => {
+    const parse = async (res: Response) => PaymentsConfigSchema.parse(await res.json());
+    expect(await parse(await get(app('athlete', fakeAppmax)))).toEqual({
+      card: { enabled: false },
+    });
+    expect(await parse(await get(app('athlete', null), { APPMAX_EXTERNAL_ID: 'ext-1' }))).toEqual({
+      card: { enabled: false },
+    });
+  });
+  it('com tudo configurado, devolve o script do ambiente e o external_id', async () => {
+    const res = await get(app('athlete', fakeAppmax), { APPMAX_EXTERNAL_ID: ' ext-1 ' });
+    expect(PaymentsConfigSchema.parse(await res.json())).toEqual({
+      card: {
+        enabled: true,
+        scriptUrl: 'https://scripts.sandboxappmax.com.br/appmax.min.js',
+        externalId: 'ext-1',
+      },
+    });
   });
 });
