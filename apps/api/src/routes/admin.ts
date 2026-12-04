@@ -22,6 +22,7 @@ import { ApiFailure } from '../middleware/error';
 import { validate } from '../middleware/validate';
 import { AppmaxError, appmaxEnvironment, appmaxFromEnv } from '../services/appmax';
 import { listAuditLogs } from '../services/audit';
+import { adminDashboard } from '../services/dashboard';
 import { getGymForAdmin, listGymsForAdmin, reviewGym } from '../services/gymRegistration';
 import { decodeOffsetCursor } from '../services/pagination';
 import { createPayoutRule, listPayoutRules } from '../services/payoutRules';
@@ -55,6 +56,10 @@ const csvResponse = (c: Context<Env>, filename: string, body: string) =>
 // Rotas do admin da plataforma. Todas exigem papel admin.
 export const admin = new Hono<Env>()
   .use('*', requireRole('admin'))
+  // Números do momento para a tela inicial do painel.
+  .get('/dashboard', async (c) =>
+    c.json(await adminDashboard(createDb(c.env.DATABASE_URL), new Date())),
+  )
   // Fila de análise e gestão das academias.
   .get('/gyms', validate('query', AdminGymsQuerySchema), async (c) => {
     const { cursor, ...query } = c.req.valid('query');
