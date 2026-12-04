@@ -15,6 +15,8 @@ import {
   SubscriptionStatusSchema,
   UserRoleSchema,
   UserStatusSchema,
+  EmailKindSchema,
+  EmailStatusSchema,
   WorkoutSourceSchema,
   canAccessCategory,
   occupancyLevel,
@@ -28,6 +30,8 @@ describe('contratos e banco usam os mesmos valores', () => {
   it.each([
     ['user_role', UserRoleSchema.options, schema.userRole.enumValues],
     ['user_status', UserStatusSchema.options, schema.userStatus.enumValues],
+    ['email_kind', EmailKindSchema.options, schema.emailKind.enumValues],
+    ['email_status', EmailStatusSchema.options, schema.emailStatus.enumValues],
     ['gym_status', GymStatusSchema.options, schema.gymStatus.enumValues],
     ['gym_member_role', GymMemberRoleSchema.options, schema.gymMemberRole.enumValues],
     ['billing_interval', BillingIntervalSchema.options, schema.billingInterval.enumValues],

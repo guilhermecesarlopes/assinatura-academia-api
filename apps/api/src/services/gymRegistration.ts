@@ -12,8 +12,16 @@ import { uuidv7 } from 'uuidv7';
 import { pgErrorCode } from './checkins';
 import { encodeOffsetCursor } from './pagination';
 
-const { gyms, categories, gymMembers, gymModalities, modalities, gymPayoutAccounts, auditLogs } =
-  schema;
+const {
+  gyms,
+  categories,
+  gymMembers,
+  gymModalities,
+  modalities,
+  gymPayoutAccounts,
+  auditLogs,
+  emailOutbox,
+} = schema;
 
 // Cadastro da academia parceira (vira dona quem cadastra) e análise pelo admin.
 // Sem dependência de HTTP. Dados bancários nunca vão para auditoria nem logs.
@@ -72,6 +80,11 @@ export async function registerGym(
         entity: 'gym',
         entityId: id,
         metadata: { requestedCategoryId },
+      }),
+      db.insert(emailOutbox).values({
+        kind: 'gym_registered',
+        userId: ownerId,
+        data: { gymId: id, gymName: input.name },
       }),
     ]);
   } catch (err) {
@@ -199,6 +212,10 @@ const FROM_STATUS = {
 } as const;
 
 const TO_STATUS = { approve: 'approved', reject: 'rejected', suspend: 'suspended' } as const;
+const EMAIL_KIND: Partial<Record<GymReviewDecision['decision'], string>> = {
+  approve: 'gym_approved',
+  reject: 'gym_rejected',
+};
 
 export type ReviewGymResult =
   { ok: true } | { ok: false; reason: 'not_found' | 'invalid_transition' | 'category_not_found' };
@@ -242,7 +259,16 @@ export async function reviewGym(
           from.map((s) => sql`${s}::gym_status`),
           sql`, `,
         )})
-      RETURNING id
+      RETURNING id, name
+    )
+    , email AS (
+      -- Aprovação e recusa avisam os donos por e-mail (suspensão é tratada pelo suporte).
+      INSERT INTO email_outbox (id, kind, user_id, data)
+      SELECT gen_random_uuid(), ${EMAIL_KIND[decision.decision] ?? null}::email_kind, m.user_id,
+             jsonb_build_object('gymId', changed.id, 'gymName', changed.name,
+                                'reason', ${decision.decision === 'reject' ? decision.reason : null}::text)
+      FROM changed JOIN gym_members m ON m.gym_id = changed.id AND m.role = 'owner'
+      WHERE ${EMAIL_KIND[decision.decision] ?? null}::text IS NOT NULL
     )
     INSERT INTO audit_logs (id, actor_id, action, entity, entity_id, metadata)
     SELECT ${uuidv7()}::uuid, ${actorId}::uuid, ${`gym.${decision.decision}`}, 'gym', id,

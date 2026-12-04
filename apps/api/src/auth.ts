@@ -51,6 +51,16 @@ export function createAuth(env: Bindings) {
     // App mobile: sessão por token no header Authorization (web continua com cookie).
     plugins: [bearer()],
     advanced: { database: { generateId: () => uuidv7() } },
+    // Boas-vindas: entra na fila de e-mails (o cron envia).
+    databaseHooks: {
+      user: {
+        create: {
+          after: async (user) => {
+            await db.insert(schema.emailOutbox).values({ kind: 'welcome', userId: user.id });
+          },
+        },
+      },
+    },
   });
 }
 

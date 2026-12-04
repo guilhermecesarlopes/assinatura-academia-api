@@ -126,10 +126,17 @@ export async function applyEvent(
     : undefined;
 
   if (event.event === 'ChargeFailed' && subscription) {
-    await db
-      .update(subscriptions)
-      .set({ status: 'past_due', updatedAt: now })
-      .where(and(eq(subscriptions.id, subscription.id), eq(subscriptions.status, 'active')));
+    // Inadimplência e aviso por e-mail no mesmo comando (só se a assinatura estava ativa).
+    await db.execute(sql`
+      WITH due AS (
+        UPDATE subscriptions SET status = 'past_due', updated_at = ${now.toISOString()}::timestamptz
+        WHERE id = ${subscription.id}::uuid AND status = 'active'
+        RETURNING id, user_id
+      )
+      INSERT INTO email_outbox (id, kind, user_id, data)
+      SELECT gen_random_uuid(), 'subscription_past_due', user_id,
+             jsonb_build_object('subscriptionId', id)
+      FROM due`);
     return;
   }
 

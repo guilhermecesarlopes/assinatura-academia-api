@@ -21,6 +21,11 @@ export type Bindings = {
   APPMAX_WEBHOOK_SECRET?: string;
   // Fotos das academias (R2). Sem o binding, as rotas de foto respondem 503.
   PHOTOS?: R2Bucket;
+  // E-mails transacionais (Resend). Sem a chave, a fila marca os e-mails como pulados.
+  RESEND_API_KEY?: string;
+  EMAIL_FROM: string;
+  // Só em dev/staging: manda todo e-mail para este endereço (conta do Resend sem domínio).
+  EMAIL_TEST_RECIPIENT?: string;
 };
 
 export type SessionUser = {
