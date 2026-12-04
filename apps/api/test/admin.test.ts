@@ -74,3 +74,19 @@ describe('regras de repasse (admin)', () => {
     });
   });
 });
+
+describe('auditoria (admin)', () => {
+  const get = (role: SessionUser['role'] | null, query = '') =>
+    as(role).request(`/admin/audit-logs${query}`, {}, env);
+  it('sem login 401; atleta e equipe 403', async () => {
+    expect((await get(null)).status).toBe(401);
+    expect((await get('athlete')).status).toBe(403);
+    expect((await get('gym_staff')).status).toBe(403);
+  });
+  it.each(['?action=DROP%20TABLE', '?entity=Gym', '?entityId=1', '?limit=500'])(
+    'filtro inválido %s: 400',
+    async (query) => {
+      expect((await get('admin', query)).status).toBe(400);
+    },
+  );
+});

@@ -85,3 +85,35 @@ export const CreatePayoutRuleRequestSchema = z.object({
   effectiveFrom: z.iso.date(),
 });
 export type CreatePayoutRuleRequest = z.infer<typeof CreatePayoutRuleRequestSchema>;
+
+// Trilha de auditoria (admin). metadata nunca traz dado pessoal (só ids, status e valores).
+export const AuditLogSchema = z.object({
+  id: IdSchema,
+  action: z.string(),
+  entity: z.string(),
+  entityId: IdSchema.nullable(),
+  actor: z.object({ id: IdSchema, name: z.string() }).nullable(),
+  metadata: z.record(z.string(), z.unknown()).nullable(),
+  createdAt: DateTimeSchema,
+});
+export type AuditLog = z.infer<typeof AuditLogSchema>;
+
+export const AuditLogsQuerySchema = CursorQuerySchema.extend({
+  entity: z
+    .string()
+    .regex(/^[a-z_]+$/)
+    .max(40)
+    .optional(),
+  entityId: IdSchema.optional(),
+  actorId: IdSchema.optional(),
+  // Prefixo da ação, ex.: "payout." ou "gym.member_".
+  action: z
+    .string()
+    .regex(/^[a-z_.]+$/)
+    .max(60)
+    .optional(),
+});
+export type AuditLogsQuery = z.infer<typeof AuditLogsQuerySchema>;
+
+export const AuditLogsResponseSchema = pageOf(AuditLogSchema);
+export type AuditLogsResponse = z.infer<typeof AuditLogsResponseSchema>;
