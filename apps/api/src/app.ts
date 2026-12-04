@@ -5,6 +5,7 @@ import { secureHeaders } from 'hono/secure-headers';
 import { createAuth, defaultDeps } from './auth';
 import type { Deps, Env } from './env';
 import { errorHandler } from './middleware/error';
+import { gymCapacity } from './routes/gymCapacity';
 import { gyms } from './routes/gyms';
 import { health } from './routes/health';
 import { me } from './routes/me';
@@ -28,6 +29,7 @@ export function createApp(overrides: Partial<Deps> = {}) {
 
   app.route('/health', health);
   app.route('/me', me);
+  app.route('/gyms/:gymId/capacity', gymCapacity);
   app.route('/gyms', gyms);
 
   app.notFound((c) =>

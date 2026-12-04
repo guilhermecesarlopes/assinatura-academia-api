@@ -139,3 +139,25 @@ export const CapacityDayRequestSchema = z
     { message: 'As faixas de horário não podem se sobrepor', path: ['rules'] },
   );
 export type CapacityDayRequest = z.infer<typeof CapacityDayRequestSchema>;
+
+export const DefaultCapacityRequestSchema = z.object({
+  defaultHourlyCapacity: z.number().int().min(1).max(500),
+});
+export type DefaultCapacityRequest = z.infer<typeof DefaultCapacityRequestSchema>;
+
+// Configuração de capacidade da academia: padrão por hora + faixas dos 7 dias (0 = domingo).
+// Horário sem faixa usa o padrão; faixa com capacidade 0 fecha o horário.
+export const GymCapacitySchema = z.object({
+  gymId: IdSchema,
+  timezone: z.string(),
+  defaultHourlyCapacity: z.number().int().min(1).max(500),
+  days: z
+    .array(
+      z.object({
+        weekday: z.number().int().min(0).max(6),
+        rules: z.array(CapacityRuleSchema),
+      }),
+    )
+    .length(7),
+});
+export type GymCapacity = z.infer<typeof GymCapacitySchema>;
