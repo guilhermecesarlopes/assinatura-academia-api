@@ -52,3 +52,16 @@ academia só é conhecido depois do uso.
   - transferência para terceiros pela API;
   - renovação por Pix;
   - taxas.
+
+## Adendo — liquidação dos repasses (2026-12-04)
+
+- **Fechamento:** o admin fecha o período até uma data que já acabou (`POST /admin/payouts/close`).
+  Cada academia com lançamentos em aberto ganha um repasse `open`, com o total e os check-ins do
+  período. Fechar de novo com a mesma data não duplica nada.
+- **Lançamento atrasado** (check-in de um dia já fechado) entra no período seguinte. Os períodos de
+  uma academia nunca se sobrepõem.
+- **Pagamento manual por enquanto:** o admin vê a conta completa no detalhe do repasse, transfere
+  por Pix ou TED e marca `paid` com o comprovante. Os lançamentos passam a `settled`. Se a
+  transferência falhar, o repasse vai para `failed` com o motivo e pode ser pago depois.
+- **Quando a Appmax confirmar a transferência pela API,** o "marcar pago" vira a chamada à Appmax,
+  e o status `processing` fica para a espera da confirmação.

@@ -3,7 +3,11 @@ import {
   AdminGymsQuerySchema,
   CreatePayoutRuleRequestSchema,
   GymReviewDecisionSchema,
+  ClosePayoutsRequestSchema,
   IdSchema,
+  MarkPayoutFailedRequestSchema,
+  MarkPayoutPaidRequestSchema,
+  PayoutsQuerySchema,
 } from '@assinatura-academia/contracts';
 import { createDb } from '@assinatura-academia/db';
 import { Hono } from 'hono';
@@ -17,9 +21,24 @@ import { AppmaxError, appmaxEnvironment, appmaxFromEnv } from '../services/appma
 import { getGymForAdmin, listGymsForAdmin, reviewGym } from '../services/gymRegistration';
 import { decodeOffsetCursor } from '../services/pagination';
 import { createPayoutRule, listPayoutRules } from '../services/payoutRules';
+import type { PayoutDecisionResult } from '../services/payouts';
+import {
+  closePayouts,
+  getPayoutForAdmin,
+  listPayouts,
+  markPayoutFailed,
+  markPayoutPaid,
+} from '../services/payouts';
 
 const gymParam = validate('param', z.object({ gymId: IdSchema }));
 const gymNotFound = () => new HTTPException(404, { message: 'Academia não encontrada' });
+const payoutParam = validate('param', z.object({ payoutId: IdSchema }));
+const payoutNotFound = () => new HTTPException(404, { message: 'Repasse não encontrado' });
+const payoutDecision = (result: PayoutDecisionResult) => {
+  if (result.ok) return result.payout;
+  if (result.reason === 'not_found') throw payoutNotFound();
+  throw new ApiFailure(409, 'conflict', 'Esta ação não vale para o status atual do repasse');
+};
 
 // Rotas do admin da plataforma. Todas exigem papel admin.
 export const admin = new Hono<Env>()
@@ -72,6 +91,63 @@ export const admin = new Hono<Env>()
     }
     throw new HTTPException(400, { message: 'effectiveFrom: a vigência não pode ser no passado' });
   })
+  // Liquidação dos repasses (ADR 0005).
+  .get('/payouts', validate('query', PayoutsQuerySchema), async (c) => {
+    const { cursor, ...query } = c.req.valid('query');
+    const offset = decodeOffsetCursor(cursor);
+    if (offset === null) throw new HTTPException(400, { message: 'cursor: inválido' });
+    return c.json(await listPayouts(createDb(c.env.DATABASE_URL), query, offset));
+  })
+  .post('/payouts/close', validate('json', ClosePayoutsRequestSchema), async (c) => {
+    const result = await closePayouts(
+      createDb(c.env.DATABASE_URL),
+      c.req.valid('json').periodEnd,
+      sessionUser(c).id,
+      new Date(),
+    );
+    if (!result.ok) {
+      throw new HTTPException(400, { message: 'periodEnd: feche só dias que já acabaram' });
+    }
+    return c.json({ items: result.items }, result.items.length > 0 ? 201 : 200);
+  })
+  .get('/payouts/:payoutId', payoutParam, async (c) => {
+    const payout = await getPayoutForAdmin(
+      createDb(c.env.DATABASE_URL),
+      c.req.valid('param').payoutId,
+    );
+    if (!payout) throw payoutNotFound();
+    return c.json(payout);
+  })
+  .post(
+    '/payouts/:payoutId/paid',
+    payoutParam,
+    validate('json', MarkPayoutPaidRequestSchema),
+    async (c) => {
+      const result = await markPayoutPaid(
+        createDb(c.env.DATABASE_URL),
+        c.req.valid('param').payoutId,
+        c.req.valid('json').reference,
+        sessionUser(c).id,
+        new Date(),
+      );
+      return c.json(payoutDecision(result));
+    },
+  )
+  .post(
+    '/payouts/:payoutId/failed',
+    payoutParam,
+    validate('json', MarkPayoutFailedRequestSchema),
+    async (c) => {
+      const result = await markPayoutFailed(
+        createDb(c.env.DATABASE_URL),
+        c.req.valid('param').payoutId,
+        c.req.valid('json').reason,
+        sessionUser(c).id,
+        new Date(),
+      );
+      return c.json(payoutDecision(result));
+    },
+  )
   .get('/integrations/appmax', async (c) => {
     const client = appmaxFromEnv(c.env);
     const body: IntegrationStatus = {
