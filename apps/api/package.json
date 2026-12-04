@@ -13,8 +13,11 @@
   "dependencies": {
     "@assinatura-academia/contracts": "workspace:*",
     "@assinatura-academia/db": "workspace:*",
+    "@better-auth/drizzle-adapter": "^1.7.29",
     "@hono/zod-validator": "^0.7.0",
+    "better-auth": "^1.7.29",
     "hono": "^4.6.0",
+    "uuidv7": "^1.2.1",
     "zod": "^4.0.0"
   },
   "devDependencies": {

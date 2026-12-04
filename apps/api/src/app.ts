@@ -1,0 +1,36 @@
+import { Hono } from 'hono';
+import { cors } from 'hono/cors';
+import { createMiddleware } from 'hono/factory';
+import { secureHeaders } from 'hono/secure-headers';
+import { createAuth, defaultDeps } from './auth';
+import type { Deps, Env } from './env';
+import { errorHandler } from './middleware/error';
+import { health } from './routes/health';
+import { me } from './routes/me';
+
+export function createApp(overrides: Partial<Deps> = {}) {
+  const deps: Deps = { ...defaultDeps, ...overrides };
+  const app = new Hono<Env>();
+
+  app.use('*', secureHeaders());
+  app.use('*', (c, next) => cors({ origin: c.env.ALLOWED_ORIGIN, credentials: true })(c, next));
+  app.use(
+    '*',
+    createMiddleware<Env>(async (c, next) => {
+      c.set('deps', deps);
+      await next();
+    }),
+  );
+
+  // Cadastro, login, logout, sessão e OAuth (Better Auth).
+  app.on(['GET', 'POST'], '/auth/*', (c) => createAuth(c.env).handler(c.req.raw));
+
+  app.route('/health', health);
+  app.route('/me', me);
+
+  app.notFound((c) =>
+    c.json({ error: { code: 'not_found', message: 'Rota não encontrada' } }, 404),
+  );
+  app.onError(errorHandler);
+  return app;
+}

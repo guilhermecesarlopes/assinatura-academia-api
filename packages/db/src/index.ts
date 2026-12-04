@@ -9,3 +9,21 @@ export function createDb(databaseUrl: string) {
 
 export type Db = ReturnType<typeof createDb>;
 export { schema };
+
+// Operadores de consulta reexportados daqui: os apps usam a mesma cópia do drizzle-orm que o schema.
+export {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gt,
+  gte,
+  inArray,
+  isNull,
+  lt,
+  lte,
+  ne,
+  or,
+  sql,
+} from 'drizzle-orm';

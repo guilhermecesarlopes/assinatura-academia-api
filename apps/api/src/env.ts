@@ -1,8 +1,34 @@
+import type { GymMemberRole, UserRole } from '@assinatura-academia/contracts';
+
 // Bindings disponíveis no Worker. Adicione aqui todo segredo/variável nova.
+export type Bindings = {
+  DATABASE_URL: string;
+  APP_VERSION: string;
+  ALLOWED_ORIGIN: string;
+  // Segredos do Better Auth: em dev via .dev.vars; em staging/produção via secret do Worker.
+  BETTER_AUTH_SECRET: string;
+  BETTER_AUTH_URL: string;
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
+};
+
+export type SessionUser = {
+  id: string;
+  role: UserRole;
+  status: 'active' | 'blocked' | 'deleted';
+};
+
+// Dependências injetáveis (os testes trocam por versões em memória).
+export type Deps = {
+  resolveSession: (headers: Headers, env: Bindings) => Promise<SessionUser | null>;
+  gymRoleOf: (env: Bindings, gymId: string, userId: string) => Promise<GymMemberRole | null>;
+};
+
 export type Env = {
-  Bindings: {
-    DATABASE_URL: string;
-    APP_VERSION: string;
-    ALLOWED_ORIGIN: string;
+  Bindings: Bindings;
+  Variables: {
+    deps: Deps;
+    user: SessionUser | null | undefined;
+    gymRole: GymMemberRole | null;
   };
 };
