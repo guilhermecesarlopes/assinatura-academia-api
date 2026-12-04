@@ -64,12 +64,26 @@ export const GymDetailQuerySchema = z.object({
 });
 export type GymDetailQuery = z.infer<typeof GymDetailQuerySchema>;
 
+// Fotos da academia. path é relativo à API (GET /gym-photos/:id, público e com cache longo):
+// o web usa pelo proxy (/api + path) e o app com a URL da API na frente.
+export const MAX_GYM_PHOTOS = 8;
+export const MAX_GYM_PHOTO_BYTES = 2 * 1024 * 1024;
+export const GymPhotoTypeSchema = z.enum(['image/jpeg', 'image/png', 'image/webp']);
+export type GymPhotoType = z.infer<typeof GymPhotoTypeSchema>;
+
+export const GymPhotoSchema = z.object({
+  id: IdSchema,
+  path: z.string().startsWith('/gym-photos/'),
+});
+export type GymPhoto = z.infer<typeof GymPhotoSchema>;
+
 export const GymDetailSchema = GymSummarySchema.extend({
   addressLine: z.string(),
   city: z.string(),
   state: z.string(),
   checkinRadiusM: z.number().int(),
   todaySlots: z.array(SlotOccupancySchema),
+  photos: z.array(GymPhotoSchema),
 });
 export type GymDetail = z.infer<typeof GymDetailSchema>;
 
@@ -97,6 +111,7 @@ export const GymProfileSchema = z.object({
   longitude: LongitudeSchema,
   checkinRadiusM: z.number().int(),
   modalities: z.array(ModalitySchema),
+  photos: z.array(GymPhotoSchema),
 });
 export type GymProfile = z.infer<typeof GymProfileSchema>;
 

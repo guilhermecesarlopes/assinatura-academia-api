@@ -19,6 +19,8 @@ export type Bindings = {
   APPMAX_CLIENT_SECRET?: string;
   // Segredo (32 a 64 caracteres) configurado no painel da Appmax para assinar os webhooks.
   APPMAX_WEBHOOK_SECRET?: string;
+  // Fotos das academias (R2). Sem o binding, as rotas de foto respondem 503.
+  PHOTOS?: R2Bucket;
 };
 
 export type SessionUser = {

@@ -12,7 +12,8 @@ import { checkins } from './routes/checkins';
 import { gymCapacity } from './routes/gymCapacity';
 import { gymCheckins } from './routes/gymCheckins';
 import { gymPayoutsRoutes } from './routes/gymPayouts';
-import { gymProfile } from './routes/gymProfile';
+import { gymPhotosPublic } from './routes/gymPhotos';
+import { gymPhotosTeam, gymProfile } from './routes/gymProfile';
 import { gymTeam } from './routes/gymTeam';
 import { gyms } from './routes/gyms';
 import { health } from './routes/health';
@@ -52,7 +53,9 @@ export function createApp(overrides: Partial<Deps> = {}) {
   app.route('/gyms/:gymId/payouts', gymPayoutsRoutes);
   app.route('/gyms/:gymId/members', gymTeam);
   app.route('/gyms/:gymId/profile', gymProfile);
+  app.route('/gyms/:gymId/photos', gymPhotosTeam);
   app.route('/gyms', gyms);
+  app.route('/gym-photos', gymPhotosPublic);
 
   app.notFound((c) =>
     c.json({ error: { code: 'not_found', message: 'Rota não encontrada' } }, 404),

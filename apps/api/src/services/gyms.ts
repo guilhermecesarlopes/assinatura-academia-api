@@ -8,6 +8,7 @@ import type {
 import type { Db } from '@assinatura-academia/db';
 import { and, asc, eq, gte, inArray, lte, schema, sql } from '@assinatura-academia/db';
 import type { GymCapacityInput } from './capacity';
+import { listGymPhotos } from './gymPhotos';
 import {
   daySlotStarts,
   loadCapacityRules,
@@ -147,10 +148,11 @@ export async function getGymDetail(
 
   const slots = daySlotStarts(now, gym.timezone);
   const current = slotStartOf(now);
-  const [mods, rules, reserved] = await Promise.all([
+  const [mods, rules, reserved, photos] = await Promise.all([
     modalitiesByGym(db, [gym.id]),
     loadCapacityRules(db, [gym.id]),
     loadReservedSlots(db, [gym.id], [...slots, current]),
+    listGymPhotos(db, [gym.id]),
   ]);
   const capacity: GymCapacityInput = {
     timezone: gym.timezone,
@@ -173,5 +175,6 @@ export async function getGymDetail(
     state: gym.state,
     checkinRadiusM: gym.checkinRadiusM,
     todaySlots: slots.map((s) => slotOccupancy(capacity, s, reserved(gym.id, s))),
+    photos: photos.get(gym.id) ?? [],
   };
 }
