@@ -1,7 +1,7 @@
 # apps/api — Hono em Cloudflare Workers
 
 - Uma rota por recurso em src/routes/<recurso>.ts; montar em src/app.ts.
-- Validar body/query/params com `zValidator` + schema de @assinatura-academia/contracts. Nunca confiar em entrada.
+- Validar body/query/params com `validate(target, schema)` (src/middleware/validate.ts, zValidator com erro no formato da API) + schema de @assinatura-academia/contracts. Nunca confiar em entrada.
 - Regra de negócio em src/services/ (funções puras que recebem `db`); rotas só traduzem HTTP.
 - Banco: `createDb(c.env.DATABASE_URL)` de @assinatura-academia/db. Escrita em várias tabelas = `db.transaction`.
 - Erros: lançar `HTTPException`; o handler em middleware/error.ts formata. Nunca expor stack.

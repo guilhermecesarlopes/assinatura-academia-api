@@ -5,6 +5,7 @@ import { secureHeaders } from 'hono/secure-headers';
 import { createAuth, defaultDeps } from './auth';
 import type { Deps, Env } from './env';
 import { errorHandler } from './middleware/error';
+import { gyms } from './routes/gyms';
 import { health } from './routes/health';
 import { me } from './routes/me';
 
@@ -27,6 +28,7 @@ export function createApp(overrides: Partial<Deps> = {}) {
 
   app.route('/health', health);
   app.route('/me', me);
+  app.route('/gyms', gyms);
 
   app.notFound((c) =>
     c.json({ error: { code: 'not_found', message: 'Rota não encontrada' } }, 404),
