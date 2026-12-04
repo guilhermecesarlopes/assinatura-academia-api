@@ -57,6 +57,13 @@ export type GymSearchQuery = z.infer<typeof GymSearchQuerySchema>;
 export const GymSearchResponseSchema = pageOf(GymSummarySchema);
 export type GymSearchResponse = z.infer<typeof GymSearchResponseSchema>;
 
+// A posição do atleta entra no detalhe para devolver a distância até a academia.
+export const GymDetailQuerySchema = z.object({
+  lat: z.coerce.number().pipe(LatitudeSchema),
+  lng: z.coerce.number().pipe(LongitudeSchema),
+});
+export type GymDetailQuery = z.infer<typeof GymDetailQuerySchema>;
+
 export const GymDetailSchema = GymSummarySchema.extend({
   addressLine: z.string(),
   city: z.string(),
