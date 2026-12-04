@@ -13,6 +13,8 @@ import { gymCheckins } from './routes/gymCheckins';
 import { gyms } from './routes/gyms';
 import { health } from './routes/health';
 import { me } from './routes/me';
+import { credits, payments, subscriptionsRoutes } from './routes/payments';
+import { webhooks } from './routes/webhooks';
 
 export function createApp(overrides: Partial<Deps> = {}) {
   const deps: Deps = { ...defaultDeps, ...overrides };
@@ -32,7 +34,11 @@ export function createApp(overrides: Partial<Deps> = {}) {
   app.on(['GET', 'POST'], '/auth/*', (c) => createAuth(c.env).handler(c.req.raw));
 
   app.route('/health', health);
+  app.route('/me/credits', credits);
   app.route('/me', me);
+  app.route('/payments', payments);
+  app.route('/subscriptions', subscriptionsRoutes);
+  app.route('/webhooks', webhooks);
   app.route('/', catalog);
   app.route('/admin', admin);
   app.route('/checkins', checkins);

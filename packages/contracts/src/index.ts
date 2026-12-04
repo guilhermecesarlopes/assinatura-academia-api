@@ -5,6 +5,7 @@ export * from './checkins';
 export * from './common';
 export * from './gyms';
 export * from './health';
+export * from './payments';
 export * from './plans';
 export * from './users';
 export * from './workouts';

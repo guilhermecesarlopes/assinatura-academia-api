@@ -5,6 +5,7 @@ import { betterAuth } from 'better-auth';
 import { bearer } from 'better-auth/plugins';
 import { uuidv7 } from 'uuidv7';
 import type { Bindings, Deps, SessionUser } from './env';
+import { appmaxFromEnv } from './services/appmax';
 
 // Uma instância por requisição: no Workers os bindings só existem dentro do request.
 export function createAuth(env: Bindings) {
@@ -58,6 +59,7 @@ const isStatus = (v: unknown): v is SessionUser['status'] =>
   typeof v === 'string' && (STATUSES as readonly string[]).includes(v);
 
 export const defaultDeps: Deps = {
+  appmax: appmaxFromEnv,
   async resolveSession(headers, env) {
     const session = await createAuth(env).api.getSession({ headers });
     if (!session) return null;

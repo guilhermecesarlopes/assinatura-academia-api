@@ -60,6 +60,8 @@ const PixResponseSchema = z.object({
   }),
 });
 
+const SubscriptionResponseSchema = z.object({ data: z.object({ id: z.number().int() }) });
+
 const OrderResponseSchema = z.object({
   data: z.object({
     order: z.object({
@@ -252,6 +254,29 @@ export function createAppmaxClient(config: AppmaxConfig) {
           },
         },
       });
+    },
+
+    // Assinatura recorrente a partir de um pedido já aprovado (beta na Appmax).
+    async createSubscription(input: {
+      orderId: number;
+      interval: 'month' | 'year';
+      intervalCount: number;
+    }): Promise<number> {
+      const res = await request('POST', '/v1/subscriptions', SubscriptionResponseSchema, {
+        order_id: input.orderId,
+        interval: input.interval,
+        interval_count: input.intervalCount,
+      });
+      return res.data.id;
+    },
+
+    async cancelSubscription(subscriptionId: number, reason?: string): Promise<void> {
+      await request(
+        'PATCH',
+        `/v1/subscriptions/${subscriptionId}/cancel`,
+        z.unknown(),
+        reason ? { reason } : {},
+      );
     },
 
     async getOrder(orderId: number): Promise<{

@@ -16,7 +16,7 @@ const CODES: Record<number, string> = {
 // Erro com código próprio (ex.: recusa de check-in), além do código derivado do status.
 export class ApiFailure extends Error {
   constructor(
-    readonly status: 409 | 422,
+    readonly status: 409 | 422 | 502 | 503,
     readonly code: string,
     message: string,
   ) {
