@@ -56,6 +56,31 @@ const categoryColumns = {
   categoryRank: categories.rank,
 };
 
+// Efeitos da entrada confirmada, no mesmo comando da confirmação (CTEs extras sobre o CTE
+// `source`, que devolve id, user_id, gym_id, local_date e confirmed_at do check-in):
+// - lançamento de repasse para a academia, com o valor da categoria da academia vigente no dia
+//   do check-in (payout_rules). Sem regra cadastrada, o lançamento sai com 0 e aparece no
+//   relatório do admin para correção;
+// - treino no histórico do atleta.
+const onConfirmed = (source: 'confirmed') => sql`,
+    entry AS (
+      INSERT INTO payout_entries (id, checkin_id, gym_id, amount_cents)
+      SELECT ${uuidv7()}::uuid, c.id, c.gym_id, coalesce((
+        SELECT r.amount_per_checkin_cents
+        FROM payout_rules r JOIN gyms g ON g.category_id = r.category_id
+        WHERE g.id = c.gym_id AND r.effective_from <= c.local_date
+        ORDER BY r.effective_from DESC LIMIT 1
+      ), 0)
+      FROM ${sql.raw(source)} c
+      RETURNING 1
+    ),
+    workout AS (
+      INSERT INTO workouts (id, user_id, checkin_id, gym_id, source, started_at)
+      SELECT ${uuidv7()}::uuid, c.user_id, c.id, c.gym_id, 'checkin', c.confirmed_at
+      FROM ${sql.raw(source)} c
+      RETURNING 1
+    )`;
+
 // ─── Criação ──────────────────────────────────────────────────────────────────
 
 export type CreateCheckinResult =
@@ -135,7 +160,8 @@ export async function createCheckin(
         AND expires_at > ${ts(now)}
         AND EXISTS (SELECT 1 FROM slot)
       RETURNING id
-    )
+    ),
+    confirmed AS (
     INSERT INTO checkins (
       id, created_at, updated_at, user_id, gym_id, source, subscription_id, credit_id, status,
       latitude, longitude, gps_accuracy_m, distance_m, local_date, slot_start, expires_at,
@@ -151,7 +177,9 @@ export async function createCheckin(
       ${gym.autoConfirm ? ts(now) : sql`NULL::timestamptz`},
       ${gym.autoConfirm ? sql`'auto'::confirmation_method` : sql`NULL::confirmation_method`}
     WHERE EXISTS (SELECT 1 FROM slot)
-    RETURNING id`;
+    RETURNING id, user_id, gym_id, local_date, confirmed_at
+    )${gym.autoConfirm ? onConfirmed('confirmed') : sql``}
+    SELECT id FROM confirmed`;
 
   try {
     const res = await db.execute(query);
@@ -356,12 +384,15 @@ export async function confirmCheckin(
   input: { gymId: string; checkinId: string; actorId: string; now: Date },
 ): Promise<boolean> {
   const res = await db.execute(sql`
-    UPDATE checkins
-    SET status = 'confirmed', confirmed_at = ${ts(input.now)}, confirmed_by = ${input.actorId}::uuid,
-        confirmation_method = 'manual', updated_at = ${ts(input.now)}
-    WHERE id = ${input.checkinId}::uuid AND gym_id = ${input.gymId}::uuid
-      AND status = 'pending' AND expires_at > ${ts(input.now)}
-    RETURNING id`);
+    WITH confirmed AS (
+      UPDATE checkins
+      SET status = 'confirmed', confirmed_at = ${ts(input.now)}, confirmed_by = ${input.actorId}::uuid,
+          confirmation_method = 'manual', updated_at = ${ts(input.now)}
+      WHERE id = ${input.checkinId}::uuid AND gym_id = ${input.gymId}::uuid
+        AND status = 'pending' AND expires_at > ${ts(input.now)}
+      RETURNING id, user_id, gym_id, local_date, confirmed_at
+    )${onConfirmed('confirmed')}
+    SELECT id FROM confirmed`);
   return res.rows.length > 0;
 }
 

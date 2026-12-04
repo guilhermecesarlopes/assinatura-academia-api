@@ -15,3 +15,6 @@ export type CategoryRef = z.infer<typeof CategoryRefSchema>;
 
 export const canAccessCategory = (planRank: number, gymRank: number): boolean =>
   planRank >= gymRank;
+
+export const CategoriesResponseSchema = z.object({ items: z.array(CategorySchema) });
+export type CategoriesResponse = z.infer<typeof CategoriesResponseSchema>;

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { CategoryRefSchema } from './categories';
-import { DateTimeSchema, IdSchema } from './common';
+import { CentsSchema, DateTimeSchema, IdSchema } from './common';
 import { GymStatusSchema } from './gyms';
 
 export const AdminGymListItemSchema = z.object({
@@ -31,3 +31,24 @@ export const IntegrationStatusSchema = z.object({
   error: z.string().nullable(),
 });
 export type IntegrationStatus = z.infer<typeof IntegrationStatusSchema>;
+
+// Valor de repasse por check-in confirmado, por categoria da academia, com vigência.
+// Lançamentos já feitos não mudam; a regra nova vale para check-ins a partir da data.
+export const PayoutRuleSchema = z.object({
+  id: IdSchema,
+  category: CategoryRefSchema,
+  amountPerCheckinCents: CentsSchema,
+  effectiveFrom: z.iso.date(),
+  createdAt: DateTimeSchema,
+});
+export type PayoutRule = z.infer<typeof PayoutRuleSchema>;
+
+export const PayoutRulesResponseSchema = z.object({ items: z.array(PayoutRuleSchema) });
+export type PayoutRulesResponse = z.infer<typeof PayoutRulesResponseSchema>;
+
+export const CreatePayoutRuleRequestSchema = z.object({
+  categoryId: IdSchema,
+  amountPerCheckinCents: z.number().int().min(0).max(100_000),
+  effectiveFrom: z.iso.date(),
+});
+export type CreatePayoutRuleRequest = z.infer<typeof CreatePayoutRuleRequestSchema>;
