@@ -10,6 +10,7 @@ import {
   GymReviewDecisionSchema,
   GymSearchQuerySchema,
   GymStatusSchema,
+  ModalitiesResponseSchema,
   SubscriptionStatusSchema,
   UserRoleSchema,
   WorkoutSourceSchema,
@@ -140,6 +141,15 @@ describe('validações de entrada', () => {
     ).toBe(true);
     expect(GymReviewDecisionSchema.safeParse({ decision: 'approve' }).success).toBe(false);
     expect(GymReviewDecisionSchema.safeParse({ decision: 'reject', reason: '' }).success).toBe(
+      false,
+    );
+  });
+
+  it('catálogo de modalidades: id e nome', () => {
+    expect(
+      ModalitiesResponseSchema.safeParse({ items: [{ id: uuid, name: 'Musculação' }] }).success,
+    ).toBe(true);
+    expect(ModalitiesResponseSchema.safeParse({ items: [{ id: uuid, name: '' }] }).success).toBe(
       false,
     );
   });

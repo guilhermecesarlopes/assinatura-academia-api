@@ -1,10 +1,14 @@
-import type { CategoriesResponse, PlansResponse } from '@assinatura-academia/contracts';
+import type {
+  CategoriesResponse,
+  ModalitiesResponse,
+  PlansResponse,
+} from '@assinatura-academia/contracts';
 import type { Db } from '@assinatura-academia/db';
 import { asc, eq, schema } from '@assinatura-academia/db';
 
-const { categories, plans } = schema;
+const { categories, modalities, plans } = schema;
 
-// Catálogo público: categorias (com preço do check-in avulso) e planos ativos.
+// Catálogo público: categorias (com preço do check-in avulso), planos ativos e modalidades.
 
 export async function listCategories(db: Db): Promise<CategoriesResponse> {
   const rows = await db
@@ -43,4 +47,12 @@ export async function listPlans(db: Db): Promise<PlansResponse> {
       category: { id: r.categoryId, name: r.categoryName, rank: r.categoryRank },
     })),
   };
+}
+
+export async function listModalities(db: Db): Promise<ModalitiesResponse> {
+  const rows = await db
+    .select({ id: modalities.id, name: modalities.name })
+    .from(modalities)
+    .orderBy(asc(modalities.name));
+  return { items: rows };
 }
