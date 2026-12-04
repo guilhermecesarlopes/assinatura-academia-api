@@ -9,8 +9,10 @@ import {
   MarkPayoutFailedRequestSchema,
   MarkPayoutPaidRequestSchema,
   PayoutsQuerySchema,
+  ReportQuerySchema,
 } from '@assinatura-academia/contracts';
 import { createDb } from '@assinatura-academia/db';
+import type { Context } from 'hono';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
@@ -23,6 +25,7 @@ import { listAuditLogs } from '../services/audit';
 import { getGymForAdmin, listGymsForAdmin, reviewGym } from '../services/gymRegistration';
 import { decodeOffsetCursor } from '../services/pagination';
 import { createPayoutRule, listPayoutRules } from '../services/payoutRules';
+import { payoutEntriesCsv, revenueCsv } from '../services/reports';
 import type { PayoutDecisionResult } from '../services/payouts';
 import {
   closePayouts,
@@ -41,6 +44,13 @@ const payoutDecision = (result: PayoutDecisionResult) => {
   if (result.reason === 'not_found') throw payoutNotFound();
   throw new ApiFailure(409, 'conflict', 'Esta ação não vale para o status atual do repasse');
 };
+
+const csvResponse = (c: Context<Env>, filename: string, body: string) =>
+  c.body(body, 200, {
+    'content-type': 'text/csv; charset=utf-8',
+    'content-disposition': `attachment; filename="${filename}"`,
+    'cache-control': 'no-store',
+  });
 
 // Rotas do admin da plataforma. Todas exigem papel admin.
 export const admin = new Hono<Env>()
@@ -150,6 +160,23 @@ export const admin = new Hono<Env>()
       return c.json(payoutDecision(result));
     },
   )
+  // Relatórios financeiros (CSV para Excel).
+  .get('/reports/revenue.csv', validate('query', ReportQuerySchema), async (c) => {
+    const q = c.req.valid('query');
+    return csvResponse(
+      c,
+      `receita_${q.from}_${q.to}.csv`,
+      await revenueCsv(createDb(c.env.DATABASE_URL), q),
+    );
+  })
+  .get('/reports/payouts.csv', validate('query', ReportQuerySchema), async (c) => {
+    const q = c.req.valid('query');
+    return csvResponse(
+      c,
+      `repasses_${q.from}_${q.to}.csv`,
+      await payoutEntriesCsv(createDb(c.env.DATABASE_URL), q),
+    );
+  })
   .get('/audit-logs', validate('query', AuditLogsQuerySchema), async (c) => {
     const { cursor, ...query } = c.req.valid('query');
     const offset = decodeOffsetCursor(cursor);
