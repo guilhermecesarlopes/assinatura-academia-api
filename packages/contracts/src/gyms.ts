@@ -73,8 +73,8 @@ export const GymDetailSchema = GymSummarySchema.extend({
 });
 export type GymDetail = z.infer<typeof GymDetailSchema>;
 
-// Cadastro público da academia parceira. Os dados bancários vão direto para o recebedor do
-// Pagar.me e não são gravados no nosso banco.
+// Cadastro da academia parceira. Os dados bancários são a conta do repasse (ADR 0005): ficam
+// numa tabela que só o admin lê e nunca vão para logs.
 export const BankAccountSchema = z.object({
   holderName: z.string().trim().min(3).max(120),
   holderDocument: z.string().regex(/^(\d{11}|\d{14})$/, 'CPF ou CNPJ só com dígitos'),
@@ -104,6 +104,13 @@ export const GymRegistrationRequestSchema = z.object({
   bankAccount: BankAccountSchema,
 });
 export type GymRegistrationRequest = z.infer<typeof GymRegistrationRequestSchema>;
+
+export const GymRegistrationResponseSchema = z.object({
+  id: IdSchema,
+  slug: z.string(),
+  status: GymStatusSchema,
+});
+export type GymRegistrationResponse = z.infer<typeof GymRegistrationResponseSchema>;
 
 const minutes = (t: string): number => {
   const [h = '0', m = '0'] = t.split(':');
