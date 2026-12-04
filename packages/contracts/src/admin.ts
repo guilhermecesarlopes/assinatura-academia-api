@@ -117,3 +117,14 @@ export type AuditLogsQuery = z.infer<typeof AuditLogsQuerySchema>;
 
 export const AuditLogsResponseSchema = pageOf(AuditLogSchema);
 export type AuditLogsResponse = z.infer<typeof AuditLogsResponseSchema>;
+
+// Relatórios financeiros em CSV (admin). Datas no horário de Brasília, intervalo de até 1 ano.
+export const MAX_REPORT_DAYS = 366;
+export const ReportQuerySchema = z
+  .object({ from: z.iso.date(), to: z.iso.date() })
+  .refine((q) => q.from <= q.to, { message: 'from deve ser até to', path: ['from'] })
+  .refine((q) => (Date.parse(q.to) - Date.parse(q.from)) / 86_400_000 < MAX_REPORT_DAYS, {
+    message: `intervalo de no máximo ${MAX_REPORT_DAYS} dias`,
+    path: ['to'],
+  });
+export type ReportQuery = z.infer<typeof ReportQuerySchema>;
