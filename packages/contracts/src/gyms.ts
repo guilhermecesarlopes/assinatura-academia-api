@@ -73,6 +73,13 @@ export const GymDetailSchema = GymSummarySchema.extend({
 });
 export type GymDetail = z.infer<typeof GymDetailSchema>;
 
+// Modalidades do catálogo (cadastro da academia e filtro do mapa).
+export const ModalitySchema = z.object({ id: IdSchema, name: z.string().min(1) });
+export type Modality = z.infer<typeof ModalitySchema>;
+
+export const ModalitiesResponseSchema = z.object({ items: z.array(ModalitySchema) });
+export type ModalitiesResponse = z.infer<typeof ModalitiesResponseSchema>;
+
 // Cadastro da academia parceira. Os dados bancários são a conta do repasse (ADR 0005): ficam
 // numa tabela que só o admin lê e nunca vão para logs.
 export const BankAccountSchema = z.object({
