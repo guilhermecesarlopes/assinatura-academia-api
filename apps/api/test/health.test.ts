@@ -1,6 +1,8 @@
 import { HealthResponseSchema } from '@assinatura-academia/contracts';
 import { describe, expect, it } from 'vitest';
-import app from '../src/index';
+import { createApp } from '../src/app';
+
+const app = createApp();
 
 const env = {
   DATABASE_URL: 'postgresql://test',
