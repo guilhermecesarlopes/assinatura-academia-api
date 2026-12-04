@@ -80,6 +80,38 @@ export type Modality = z.infer<typeof ModalitySchema>;
 export const ModalitiesResponseSchema = z.object({ items: z.array(ModalitySchema) });
 export type ModalitiesResponse = z.infer<typeof ModalitiesResponseSchema>;
 
+// Perfil da academia visto e editado pela equipe (dono e gestor). Endereço e localização não
+// mudam por aqui: afetam o geofence e a análise da plataforma (pedir ao suporte).
+export const GymProfileSchema = z.object({
+  id: IdSchema,
+  name: z.string().min(1),
+  slug: z.string().min(1),
+  status: GymStatusSchema,
+  category: CategoryRefSchema,
+  phone: z.string().nullable(),
+  addressLine: z.string(),
+  city: z.string(),
+  state: z.string(),
+  postalCode: z.string(),
+  latitude: LatitudeSchema,
+  longitude: LongitudeSchema,
+  checkinRadiusM: z.number().int(),
+  modalities: z.array(ModalitySchema),
+});
+export type GymProfile = z.infer<typeof GymProfileSchema>;
+
+export const UpdateGymProfileRequestSchema = z
+  .object({
+    name: z.string().trim().min(2).max(120),
+    phone: z.string().regex(/^\+?\d{10,13}$/),
+    checkinRadiusM: z.number().int().min(30).max(1000),
+    modalityIds: z.array(IdSchema).min(1).max(20),
+  })
+  .partial()
+  .strict()
+  .refine((v) => Object.keys(v).length > 0, { message: 'Nada para alterar' });
+export type UpdateGymProfileRequest = z.infer<typeof UpdateGymProfileRequestSchema>;
+
 // Cadastro da academia parceira. Os dados bancários são a conta do repasse (ADR 0005): ficam
 // numa tabela que só o admin lê e nunca vão para logs.
 export const BankAccountSchema = z.object({
