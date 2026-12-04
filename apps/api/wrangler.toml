@@ -1,6 +1,6 @@
 name = "assinatura-academia-api"
 main = "src/index.ts"
-account_id = "4b4c4f812f0413514508fc256c7cd52e"
+account_id = "08a57b6fc07fb6bec9e92a4903dc81fe"
 compatibility_date = "2026-10-01"
 compatibility_flags = ["nodejs_compat"]
 
@@ -14,8 +14,8 @@ BETTER_AUTH_URL = "http://localhost:8787"
 
 [env.staging]
 name = "assinatura-academia-api-staging"
-vars = { APP_VERSION = "0.0.0", ALLOWED_ORIGIN = "https://assinatura-academia-web-staging.guiclopes12.workers.dev", BETTER_AUTH_URL = "https://assinatura-academia-api-staging.guiclopes12.workers.dev" }
+vars = { APP_VERSION = "0.0.0", ALLOWED_ORIGIN = "https://assinatura-academia-web-staging.guilherme-lopes-08a.workers.dev", BETTER_AUTH_URL = "https://assinatura-academia-api-staging.guilherme-lopes-08a.workers.dev" }
 
 [env.production]
 name = "assinatura-academia-api"
-vars = { APP_VERSION = "0.0.0", ALLOWED_ORIGIN = "https://assinatura-academia-web.guiclopes12.workers.dev", BETTER_AUTH_URL = "https://assinatura-academia-api.guiclopes12.workers.dev" }
+vars = { APP_VERSION = "0.0.0", ALLOWED_ORIGIN = "https://assinatura-academia-web.guilherme-lopes-08a.workers.dev", BETTER_AUTH_URL = "https://assinatura-academia-api.guilherme-lopes-08a.workers.dev" }
