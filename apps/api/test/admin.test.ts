@@ -90,3 +90,38 @@ describe('auditoria (admin)', () => {
     },
   );
 });
+
+describe('atletas (admin)', () => {
+  const req = (app: ReturnType<typeof createApp>, path: string, body?: unknown) =>
+    app.request(
+      path,
+      body === undefined
+        ? {}
+        : {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify(body),
+          },
+      env,
+    );
+
+  it('só admin: sem login 401; atleta e equipe 403', async () => {
+    expect((await req(as(null), '/admin/athletes')).status).toBe(401);
+    expect((await req(as('athlete'), '/admin/athletes')).status).toBe(403);
+    expect((await req(as('gym_staff'), `/admin/athletes/${CATEGORY}`)).status).toBe(403);
+    expect(
+      (await req(as('athlete'), `/admin/athletes/${CATEGORY}/block`, { reason: 'motivo' })).status,
+    ).toBe(403);
+  });
+
+  it('valida busca, id e motivo antes do banco', async () => {
+    const admin = as('admin');
+    expect((await req(admin, '/admin/athletes?q=a')).status).toBe(400);
+    expect((await req(admin, '/admin/athletes?status=deleted')).status).toBe(400);
+    expect((await req(admin, '/admin/athletes/x')).status).toBe(400);
+    expect((await req(admin, `/admin/athletes/${CATEGORY}/block`, { reason: 'x' })).status).toBe(
+      400,
+    );
+    expect((await req(admin, `/admin/athletes/${CATEGORY}/block`, {})).status).toBe(400);
+  });
+});

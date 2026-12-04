@@ -14,6 +14,7 @@ import {
   ModalitiesResponseSchema,
   SubscriptionStatusSchema,
   UserRoleSchema,
+  UserStatusSchema,
   WorkoutSourceSchema,
   canAccessCategory,
   occupancyLevel,
@@ -26,6 +27,7 @@ const uuid = '0190a5f8-1c2b-7c3d-8e4f-5a6b7c8d9e0f';
 describe('contratos e banco usam os mesmos valores', () => {
   it.each([
     ['user_role', UserRoleSchema.options, schema.userRole.enumValues],
+    ['user_status', UserStatusSchema.options, schema.userStatus.enumValues],
     ['gym_status', GymStatusSchema.options, schema.gymStatus.enumValues],
     ['gym_member_role', GymMemberRoleSchema.options, schema.gymMemberRole.enumValues],
     ['billing_interval', BillingIntervalSchema.options, schema.billingInterval.enumValues],
