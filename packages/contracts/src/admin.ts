@@ -128,3 +128,37 @@ export const ReportQuerySchema = z
     path: ['to'],
   });
 export type ReportQuery = z.infer<typeof ReportQuerySchema>;
+
+// Painel do admin: números do momento. Datas no horário de Brasília. Só contagens e somas.
+export const AdminDashboardSchema = z.object({
+  generatedAt: DateTimeSchema,
+  subscribers: z.object({
+    active: z.number().int().nonnegative(),
+    pastDue: z.number().int().nonnegative(),
+    byCategory: z.array(
+      z.object({ category: CategoryRefSchema, active: z.number().int().nonnegative() }),
+    ),
+  }),
+  athletes: z.object({
+    total: z.number().int().nonnegative(),
+    newLast30Days: z.number().int().nonnegative(),
+  }),
+  checkins: z.object({
+    confirmedToday: z.number().int().nonnegative(),
+    confirmedLast30Days: z.number().int().nonnegative(),
+    pendingNow: z.number().int().nonnegative(),
+  }),
+  revenue: z.object({ monthToDateCents: CentsSchema, last30DaysCents: CentsSchema }),
+  payouts: z.object({
+    // Lançado por check-in e ainda não fechado em repasse.
+    accruedCents: CentsSchema,
+    // Repasses fechados que faltam pagar (abertos, em processamento ou com falha).
+    toPayCents: CentsSchema,
+    toPayCount: z.number().int().nonnegative(),
+  }),
+  gyms: z.object({
+    approved: z.number().int().nonnegative(),
+    pending: z.number().int().nonnegative(),
+  }),
+});
+export type AdminDashboard = z.infer<typeof AdminDashboardSchema>;

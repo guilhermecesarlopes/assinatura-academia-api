@@ -1,4 +1,5 @@
 import {
+  AdminDashboardSchema,
   BillingIntervalSchema,
   CapacityDayRequestSchema,
   CheckinSourceSchema,
@@ -152,5 +153,21 @@ describe('validações de entrada', () => {
     expect(ModalitiesResponseSchema.safeParse({ items: [{ id: uuid, name: '' }] }).success).toBe(
       false,
     );
+  });
+
+  it('painel do admin: só contagens e valores não negativos', () => {
+    const zero = {
+      generatedAt: '2026-12-04T12:00:00.000Z',
+      subscribers: { active: 0, pastDue: 0, byCategory: [] },
+      athletes: { total: 0, newLast30Days: 0 },
+      checkins: { confirmedToday: 0, confirmedLast30Days: 0, pendingNow: 0 },
+      revenue: { monthToDateCents: 0, last30DaysCents: 0 },
+      payouts: { accruedCents: 0, toPayCents: 0, toPayCount: 0 },
+      gyms: { approved: 0, pending: 0 },
+    };
+    expect(AdminDashboardSchema.safeParse(zero).success).toBe(true);
+    expect(
+      AdminDashboardSchema.safeParse({ ...zero, gyms: { approved: -1, pending: 0 } }).success,
+    ).toBe(false);
   });
 });
