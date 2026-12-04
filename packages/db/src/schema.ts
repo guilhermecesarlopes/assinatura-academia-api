@@ -113,6 +113,27 @@ export const users = pgTable(
   ],
 );
 
+// Consentimentos LGPD: registro só de inclusão (prova de quando e qual versão foi aceita ou
+// revogada). O estado atual é o último registro de cada tipo. Fica mesmo após excluir a conta.
+export const consentKind = pgEnum('consent_kind', ['terms', 'privacy', 'health_data', 'marketing']);
+
+export const userConsents = pgTable(
+  'user_consents',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .$defaultFn(() => uuidv7()),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    kind: consentKind('kind').notNull(),
+    version: text('version').notNull(),
+    granted: boolean('granted').notNull(),
+    createdAt: tstz('created_at').notNull().defaultNow(),
+  },
+  (t) => [index('user_consents_user_kind_idx').on(t.userId, t.kind, t.createdAt)],
+);
+
 export const pushTokens = pgTable(
   'push_tokens',
   {
