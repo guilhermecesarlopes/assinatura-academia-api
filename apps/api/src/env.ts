@@ -41,5 +41,6 @@ export type Env = {
     deps: Deps;
     user: SessionUser | null | undefined;
     gymRole: GymMemberRole | null;
+    requestId: string;
   };
 };

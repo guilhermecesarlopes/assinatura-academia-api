@@ -5,6 +5,7 @@ import { appmaxFromEnv } from './services/appmax';
 import { retryPendingEvents } from './services/appmaxWebhooks';
 import { sweepBilling } from './services/billing';
 import { expireDueCheckins } from './services/checkins';
+import { errorFields, log } from './services/log';
 
 const app = createApp();
 
@@ -18,12 +19,18 @@ export default {
     const db = createDb(env.DATABASE_URL);
     const now = new Date();
     const appmax = appmaxFromEnv(env);
+    // Cada tarefa roda e falha sozinha; a falha vai para o log com o nome da tarefa.
+    const tasks: [string, () => Promise<unknown>][] = [
+      ['expire_checkins', () => expireDueCheckins(db, now)],
+      ['sweep_billing', () => sweepBilling(db, now)],
+      ['retry_webhooks', () => (appmax ? retryPendingEvents(db, appmax, now) : Promise.resolve())],
+    ];
     ctx.waitUntil(
-      Promise.all([
-        expireDueCheckins(db, now),
-        sweepBilling(db, now),
-        appmax ? retryPendingEvents(db, appmax, now) : Promise.resolve(),
-      ]),
+      Promise.all(
+        tasks.map(([task, run]) =>
+          run().catch((err: unknown) => log('error', 'cron.failed', { task, ...errorFields(err) })),
+        ),
+      ),
     );
   },
 } satisfies ExportedHandler<Bindings>;

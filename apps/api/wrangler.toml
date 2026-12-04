@@ -15,6 +15,11 @@ BETTER_AUTH_URL = "http://localhost:8787"
 APPMAX_AUTH_URL = "https://auth.sandboxappmax.com.br"
 APPMAX_API_URL = "https://api.sandboxappmax.com.br"
 
+# Workers Logs: guarda os logs estruturados (services/log.ts) para busca no painel.
+[observability]
+enabled = true
+head_sampling_rate = 1
+
 # Expira check-ins pendentes fora da janela (triggers não são herdados pelos envs).
 [triggers]
 crons = ["* * * * *"]
@@ -23,8 +28,10 @@ crons = ["* * * * *"]
 name = "assinatura-academia-api-staging"
 vars = { APP_VERSION = "0.0.0", ALLOWED_ORIGIN = "https://assinatura-academia-web-staging.guilherme-lopes-08a.workers.dev", BETTER_AUTH_URL = "https://assinatura-academia-api-staging.guilherme-lopes-08a.workers.dev", APPMAX_AUTH_URL = "https://auth.sandboxappmax.com.br", APPMAX_API_URL = "https://api.sandboxappmax.com.br" }
 triggers = { crons = ["* * * * *"] }
+observability = { enabled = true, head_sampling_rate = 1 }
 
 [env.production]
 name = "assinatura-academia-api"
 vars = { APP_VERSION = "0.0.0", ALLOWED_ORIGIN = "https://assinatura-academia-web.guilherme-lopes-08a.workers.dev", BETTER_AUTH_URL = "https://assinatura-academia-api.guilherme-lopes-08a.workers.dev", APPMAX_AUTH_URL = "https://auth.appmax.com.br", APPMAX_API_URL = "https://api.appmax.com.br" }
 triggers = { crons = ["* * * * *"] }
+observability = { enabled = true, head_sampling_rate = 1 }
