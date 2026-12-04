@@ -1,5 +1,7 @@
 import type { IntegrationStatus } from '@assinatura-academia/contracts';
 import {
+  AdminAthletesQuerySchema,
+  BlockAthleteRequestSchema,
   AdminGymsQuerySchema,
   AuditLogsQuerySchema,
   CreatePayoutRuleRequestSchema,
@@ -21,6 +23,8 @@ import { requireRole, sessionUser } from '../middleware/auth';
 import { ApiFailure } from '../middleware/error';
 import { validate } from '../middleware/validate';
 import { AppmaxError, appmaxEnvironment, appmaxFromEnv } from '../services/appmax';
+import type { AthleteStatusChange } from '../services/athletes';
+import { getAthlete, listAthletes, setAthleteBlocked } from '../services/athletes';
 import { listAuditLogs } from '../services/audit';
 import { adminDashboard } from '../services/dashboard';
 import { getGymForAdmin, listGymsForAdmin, reviewGym } from '../services/gymRegistration';
@@ -40,6 +44,13 @@ const gymParam = validate('param', z.object({ gymId: IdSchema }));
 const gymNotFound = () => new HTTPException(404, { message: 'Academia não encontrada' });
 const payoutParam = validate('param', z.object({ payoutId: IdSchema }));
 const payoutNotFound = () => new HTTPException(404, { message: 'Repasse não encontrado' });
+const athleteParam = validate('param', z.object({ userId: IdSchema }));
+const athleteNotFound = () => new HTTPException(404, { message: 'Atleta não encontrado' });
+const athleteChange = (result: AthleteStatusChange) => {
+  if (result.ok) return;
+  if (result.reason === 'not_found') throw athleteNotFound();
+  throw new ApiFailure(409, 'conflict', 'Esta ação não vale para o status atual da conta');
+};
 const payoutDecision = (result: PayoutDecisionResult) => {
   if (result.ok) return result.payout;
   if (result.reason === 'not_found') throw payoutNotFound();
@@ -60,6 +71,55 @@ export const admin = new Hono<Env>()
   .get('/dashboard', async (c) =>
     c.json(await adminDashboard(createDb(c.env.DATABASE_URL), new Date())),
   )
+  // Atletas (suporte): busca, ficha e bloqueio.
+  .get('/athletes', validate('query', AdminAthletesQuerySchema), async (c) => {
+    const { cursor, ...query } = c.req.valid('query');
+    const offset = decodeOffsetCursor(cursor);
+    if (offset === null) throw new HTTPException(400, { message: 'cursor: inválido' });
+    return c.json(await listAthletes(createDb(c.env.DATABASE_URL), query, offset));
+  })
+  .get('/athletes/:userId', athleteParam, async (c) => {
+    const athlete = await getAthlete(
+      createDb(c.env.DATABASE_URL),
+      c.req.valid('param').userId,
+      new Date(),
+    );
+    if (!athlete) throw athleteNotFound();
+    return c.json(athlete);
+  })
+  .post(
+    '/athletes/:userId/block',
+    athleteParam,
+    validate('json', BlockAthleteRequestSchema),
+    async (c) => {
+      const db = createDb(c.env.DATABASE_URL);
+      const { userId } = c.req.valid('param');
+      const now = new Date();
+      athleteChange(
+        await setAthleteBlocked(db, {
+          userId,
+          blocked: true,
+          reason: c.req.valid('json').reason,
+          actorId: sessionUser(c).id,
+          now,
+        }),
+      );
+      const athlete = await getAthlete(db, userId, now);
+      if (!athlete) throw athleteNotFound();
+      return c.json(athlete);
+    },
+  )
+  .post('/athletes/:userId/unblock', athleteParam, async (c) => {
+    const db = createDb(c.env.DATABASE_URL);
+    const { userId } = c.req.valid('param');
+    const now = new Date();
+    athleteChange(
+      await setAthleteBlocked(db, { userId, blocked: false, actorId: sessionUser(c).id, now }),
+    );
+    const athlete = await getAthlete(db, userId, now);
+    if (!athlete) throw athleteNotFound();
+    return c.json(athlete);
+  })
   // Fila de análise e gestão das academias.
   .get('/gyms', validate('query', AdminGymsQuerySchema), async (c) => {
     const { cursor, ...query } = c.req.valid('query');
