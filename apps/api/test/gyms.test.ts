@@ -41,6 +41,11 @@ describe('GET /gyms', () => {
     expect(r.status).toBe(400);
     expect(r.body.success && r.body.data.error.code).toBe('bad_request');
   });
+
+  it('mensagem de validação em português, com o campo', async () => {
+    const r = await request('/gyms?lat=-91&lng=-46.69');
+    expect(r.body.success && r.body.data.error.message).toMatch(/^lat: .*esperava/);
+  });
 });
 
 describe('GET /gyms/:gymId', () => {

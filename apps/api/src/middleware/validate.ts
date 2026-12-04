@@ -1,7 +1,10 @@
 import { zValidator } from '@hono/zod-validator';
 import { HTTPException } from 'hono/http-exception';
 import type { ValidationTargets } from 'hono';
-import type { z } from 'zod';
+import { z } from 'zod';
+
+// Mensagens padrão do Zod em português (as mensagens escritas nos contratos têm prioridade).
+z.config(z.locales.pt());
 
 // zValidator com erro no formato padrão da API ({ error: { code, message } }), em português e
 // sem expor a estrutura interna do Zod.
