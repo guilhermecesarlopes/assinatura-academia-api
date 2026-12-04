@@ -4,7 +4,9 @@ import {
   BlockAthleteRequestSchema,
   AdminGymsQuerySchema,
   AuditLogsQuerySchema,
+  CreateCategoryRequestSchema,
   CreatePayoutRuleRequestSchema,
+  CreatePlanRequestSchema,
   GymReviewDecisionSchema,
   ClosePayoutsRequestSchema,
   IdSchema,
@@ -12,6 +14,8 @@ import {
   MarkPayoutPaidRequestSchema,
   PayoutsQuerySchema,
   ReportQuerySchema,
+  UpdateCategoryRequestSchema,
+  UpdatePlanRequestSchema,
 } from '@assinatura-academia/contracts';
 import { createDb } from '@assinatura-academia/db';
 import type { Context } from 'hono';
@@ -26,6 +30,14 @@ import { AppmaxError, appmaxEnvironment, appmaxFromEnv } from '../services/appma
 import type { AthleteStatusChange } from '../services/athletes';
 import { getAthlete, listAthletes, setAthleteBlocked } from '../services/athletes';
 import { listAuditLogs } from '../services/audit';
+import type { CategoryChangeResult, PlanChangeResult } from '../services/catalogAdmin';
+import {
+  createCategory,
+  createPlan,
+  listAdminPlans,
+  updateCategory,
+  updatePlan,
+} from '../services/catalogAdmin';
 import { adminDashboard } from '../services/dashboard';
 import { getGymForAdmin, listGymsForAdmin, reviewGym } from '../services/gymRegistration';
 import { decodeOffsetCursor } from '../services/pagination';
@@ -51,6 +63,19 @@ const athleteChange = (result: AthleteStatusChange) => {
   if (result.reason === 'not_found') throw athleteNotFound();
   throw new ApiFailure(409, 'conflict', 'Esta ação não vale para o status atual da conta');
 };
+const categoryParam = validate('param', z.object({ categoryId: IdSchema }));
+const categoryNotFound = () => new HTTPException(404, { message: 'Categoria não encontrada' });
+const categoryChange = (result: CategoryChangeResult) => {
+  if (result.ok) return result.category;
+  if (result.reason === 'not_found') throw categoryNotFound();
+  throw new ApiFailure(409, 'conflict', 'Já existe categoria com esse nome ou nível');
+};
+const planParam = validate('param', z.object({ planId: IdSchema }));
+const planChange = (result: PlanChangeResult) => {
+  if (result.ok) return result.plan;
+  if (result.reason === 'category_not_found') throw categoryNotFound();
+  throw new HTTPException(404, { message: 'Plano não encontrado' });
+};
 const payoutDecision = (result: PayoutDecisionResult) => {
   if (result.ok) return result.payout;
   if (result.reason === 'not_found') throw payoutNotFound();
@@ -71,6 +96,49 @@ export const admin = new Hono<Env>()
   .get('/dashboard', async (c) =>
     c.json(await adminDashboard(createDb(c.env.DATABASE_URL), new Date())),
   )
+  // Catálogo: categorias e planos. Preço de plano não muda depois de criado (ver contrato).
+  .post('/categories', validate('json', CreateCategoryRequestSchema), async (c) => {
+    const result = await createCategory(
+      createDb(c.env.DATABASE_URL),
+      c.req.valid('json'),
+      sessionUser(c).id,
+    );
+    return c.json(categoryChange(result), 201);
+  })
+  .patch(
+    '/categories/:categoryId',
+    categoryParam,
+    validate('json', UpdateCategoryRequestSchema),
+    async (c) => {
+      const result = await updateCategory(
+        createDb(c.env.DATABASE_URL),
+        c.req.valid('param').categoryId,
+        c.req.valid('json'),
+        sessionUser(c).id,
+        new Date(),
+      );
+      return c.json(categoryChange(result));
+    },
+  )
+  .get('/plans', async (c) => c.json(await listAdminPlans(createDb(c.env.DATABASE_URL))))
+  .post('/plans', validate('json', CreatePlanRequestSchema), async (c) => {
+    const result = await createPlan(
+      createDb(c.env.DATABASE_URL),
+      c.req.valid('json'),
+      sessionUser(c).id,
+    );
+    return c.json(planChange(result), 201);
+  })
+  .patch('/plans/:planId', planParam, validate('json', UpdatePlanRequestSchema), async (c) => {
+    const result = await updatePlan(
+      createDb(c.env.DATABASE_URL),
+      c.req.valid('param').planId,
+      c.req.valid('json'),
+      sessionUser(c).id,
+      new Date(),
+    );
+    return c.json(planChange(result));
+  })
   // Atletas (suporte): busca, ficha e bloqueio.
   .get('/athletes', validate('query', AdminAthletesQuerySchema), async (c) => {
     const { cursor, ...query } = c.req.valid('query');
