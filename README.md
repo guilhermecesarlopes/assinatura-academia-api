@@ -12,6 +12,7 @@ corepack enable
 pnpm install
 pnpm setup:env                    # cria .env e apps/api/.dev.vars com o branch Neon `dev`
                                   # (outro branch: pnpm setup:env dev-seunome)
+pnpm db:seed --sample             # dados base + academias de exemplo (só dev)
 pnpm dev                          # api: :8787
 ```
 
@@ -24,5 +25,6 @@ pnpm dev                          # api: :8787
 | `pnpm typecheck`   | checagem de tipos                |
 | `pnpm db:generate` | gera migração a partir do schema |
 | `pnpm db:migrate`  | aplica migrações                 |
+| `pnpm db:seed`     | dados base (categorias, planos)  |
 
 Regras do projeto: [CLAUDE.md](CLAUDE.md). Decisões: [docs/adr](docs/adr).
