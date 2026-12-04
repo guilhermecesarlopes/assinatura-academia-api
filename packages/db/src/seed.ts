@@ -114,8 +114,6 @@ async function main(): Promise<void> {
         categoryId: cat.id,
         status: 'approved',
         approvedAt: new Date(),
-        // Recebedor fictício: academias de exemplo nunca recebem repasse.
-        pagarmeRecipientId: `rp_sample_${g.slug}`,
         addressLine: '[Endereço de exemplo]',
         city: 'São Paulo',
         state: 'SP',

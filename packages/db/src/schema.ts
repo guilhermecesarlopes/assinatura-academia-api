@@ -94,13 +94,16 @@ export const users = pgTable(
     // Foto de perfil (usada pela recepção para conferir o atleta).
     image: text('image'),
     phone: text('phone'),
-    // CPF só com dígitos; exigido pelo Pagar.me para cobrar. Dado pessoal (LGPD): nunca logar.
+    // CPF só com dígitos; exigido pelo provedor de pagamento para cobrar. Dado pessoal (LGPD): nunca logar.
     document: text('document'),
     birthDate: date('birth_date', { mode: 'string' }),
     sex: text('sex'),
     // Dados de saúde são sensíveis (LGPD art. 11): só gravar health_metrics com consentimento.
     healthConsentAt: tstz('health_consent_at'),
+    // Colunas pagarme_*: sem uso desde a troca para a Appmax (ADR 0005); saem na fase contract.
     pagarmeCustomerId: text('pagarme_customer_id'),
+    // Id do cliente no provedor de pagamento (Appmax).
+    providerCustomerId: text('provider_customer_id').unique(),
   },
   (t) => [
     uniqueIndex('users_email_uq').on(sql`lower(${t.email})`),
@@ -229,6 +232,7 @@ export const subscriptions = pgTable(
     currentPeriodEnd: tstz('current_period_end'),
     canceledAt: tstz('canceled_at'),
     pagarmeSubscriptionId: text('pagarme_subscription_id').unique(),
+    providerSubscriptionId: text('provider_subscription_id').unique(),
   },
   (t) => [
     // No máximo uma assinatura viva por atleta.
@@ -282,10 +286,7 @@ export const gyms = pgTable(
     check('gyms_radius', sql`${t.checkinRadiusM} BETWEEN 30 AND 1000`),
     check('gyms_capacity', sql`${t.defaultHourlyCapacity} > 0`),
     check('gyms_cnpj_digits', sql`${t.cnpj} IS NULL OR ${t.cnpj} ~ '^[0-9]{14}$'`),
-    check(
-      'gyms_approved',
-      sql`${t.status} <> 'approved' OR (${t.approvedAt} IS NOT NULL AND ${t.pagarmeRecipientId} IS NOT NULL)`,
-    ),
+    check('gyms_approved', sql`${t.status} <> 'approved' OR ${t.approvedAt} IS NOT NULL`),
   ],
 );
 
@@ -362,7 +363,7 @@ export const gymSlotOccupancy = pgTable(
   ],
 );
 
-// ─── Pagamentos (Pagar.me) ──────────────────────────────────────────────────
+// ─── Pagamentos (Appmax, ADR 0005) ──────────────────────────────────────────────────
 
 export const payments = pgTable(
   'payments',
@@ -378,6 +379,8 @@ export const payments = pgTable(
     amountCents: integer('amount_cents').notNull(),
     pagarmeOrderId: text('pagarme_order_id'),
     pagarmeChargeId: text('pagarme_charge_id').unique(),
+    // Pedido no provedor (Appmax): cada cobrança, inclusive renovação de assinatura, é um pedido.
+    providerOrderId: text('provider_order_id').unique(),
     paidAt: tstz('paid_at'),
     failureReason: text('failure_reason'),
   },
@@ -392,7 +395,7 @@ export const payments = pgTable(
   ],
 );
 
-// Regras de split enviadas ao Pagar.me na cobrança (gym_id NULL = plataforma).
+// Sem uso desde a ADR 0005 (a plataforma recebe tudo e repassa por check-in); sai na fase contract.
 export const paymentSplits = pgTable(
   'payment_splits',
   {
@@ -559,10 +562,10 @@ export const payoutEntries = pgTable(
   ],
 );
 
-// Idempotência dos webhooks do Pagar.me (o mesmo evento pode chegar mais de uma vez).
+// Idempotência dos webhooks do provedor (o mesmo evento pode chegar mais de uma vez).
 export const webhookEvents = pgTable('webhook_events', {
   ...base,
-  provider: text('provider').notNull().default('pagarme'),
+  provider: text('provider').notNull().default('appmax'),
   eventId: text('event_id').notNull().unique(),
   type: text('type').notNull(),
   payload: jsonb('payload').notNull(),

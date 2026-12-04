@@ -21,3 +21,13 @@ export const GymReviewDecisionSchema = z.discriminatedUnion('decision', [
   z.object({ decision: z.literal('suspend'), reason: z.string().trim().min(3).max(300) }),
 ]);
 export type GymReviewDecision = z.infer<typeof GymReviewDecisionSchema>;
+
+// Diagnóstico de integração externa (admin): as credenciais existem e autenticam?
+export const IntegrationStatusSchema = z.object({
+  provider: z.literal('appmax'),
+  environment: z.enum(['sandbox', 'production']),
+  configured: z.boolean(),
+  authenticated: z.boolean(),
+  error: z.string().nullable(),
+});
+export type IntegrationStatus = z.infer<typeof IntegrationStatusSchema>;
