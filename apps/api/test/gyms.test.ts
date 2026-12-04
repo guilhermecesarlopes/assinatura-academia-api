@@ -10,7 +10,7 @@ const env = {
   DATABASE_URL: 'postgresql://test',
   APP_VERSION: 'test',
   ALLOWED_ORIGIN: 'http://localhost:3000',
-  BETTER_AUTH_SECRET: 'test-secret-com-pelo-menos-32-caracteres',
+  BETTER_AUTH_SECRET: 'x'.repeat(40),
   BETTER_AUTH_URL: 'http://localhost:8787',
 };
 

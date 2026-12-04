@@ -13,11 +13,11 @@ const env = {
   DATABASE_URL: 'postgresql://test',
   APP_VERSION: 'test',
   ALLOWED_ORIGIN: 'http://localhost:3000',
-  BETTER_AUTH_SECRET: 'test-secret-com-pelo-menos-32-caracteres',
+  BETTER_AUTH_SECRET: 'x'.repeat(40),
   BETTER_AUTH_URL: 'http://localhost:8787',
   APPMAX_AUTH_URL: 'https://auth.sandboxappmax.com.br',
   APPMAX_API_URL: 'https://api.sandboxappmax.com.br',
-  APPMAX_WEBHOOK_SECRET: 'segredo-do-webhook-com-32-caracteres!!',
+  APPMAX_WEBHOOK_SECRET: 'w'.repeat(40),
 };
 const ID = '0190a5f8-1c2b-7c3d-8e4f-5a6b7c8d9e0f';
 
