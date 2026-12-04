@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { CategoryRefSchema } from './categories';
-import { CentsSchema, DateTimeSchema, IdSchema } from './common';
+import { CentsSchema, CursorQuerySchema, DateTimeSchema, IdSchema, pageOf } from './common';
 import { GymStatusSchema } from './gyms';
 
 export const AdminGymListItemSchema = z.object({
@@ -13,6 +13,39 @@ export const AdminGymListItemSchema = z.object({
   createdAt: DateTimeSchema,
 });
 export type AdminGymListItem = z.infer<typeof AdminGymListItemSchema>;
+
+export const AdminGymsQuerySchema = CursorQuerySchema.extend({
+  status: GymStatusSchema.optional(),
+});
+export type AdminGymsQuery = z.infer<typeof AdminGymsQuerySchema>;
+
+export const AdminGymsResponseSchema = pageOf(AdminGymListItemSchema);
+export type AdminGymsResponse = z.infer<typeof AdminGymsResponseSchema>;
+
+// Ficha para a análise do cadastro. A conta de repasse aparece mascarada.
+export const AdminGymDetailSchema = AdminGymListItemSchema.extend({
+  legalName: z.string().nullable(),
+  cnpj: z.string().nullable(),
+  phone: z.string().nullable(),
+  addressLine: z.string(),
+  postalCode: z.string(),
+  latitude: z.number(),
+  longitude: z.number(),
+  defaultHourlyCapacity: z.number().int(),
+  checkinRadiusM: z.number().int(),
+  modalities: z.array(z.string()),
+  approvedAt: DateTimeSchema.nullable(),
+  payoutAccount: z
+    .object({
+      holderName: z.string(),
+      bankCode: z.string(),
+      branch: z.string(),
+      accountMasked: z.string(),
+      type: z.enum(['checking', 'savings']),
+    })
+    .nullable(),
+});
+export type AdminGymDetail = z.infer<typeof AdminGymDetailSchema>;
 
 // Decisão sobre uma academia: aprovar exige a categoria final; recusar e suspender exigem motivo.
 export const GymReviewDecisionSchema = z.discriminatedUnion('decision', [

@@ -29,6 +29,13 @@
       "when": 1796352174955,
       "tag": "0003_appmax_expand",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796355114186,
+      "tag": "0004_contas_repasse",
+      "breakpoints": true
     }
   ]
 }

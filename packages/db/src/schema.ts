@@ -290,6 +290,35 @@ export const gyms = pgTable(
   ],
 );
 
+// Conta para o repasse à academia (ADR 0005: a plataforma recebe e paga por check-in).
+// Dado financeiro: só o admin lê, nunca logar nem enviar para auditoria.
+export const bankAccountType = pgEnum('bank_account_type', ['checking', 'savings']);
+
+export const gymPayoutAccounts = pgTable(
+  'gym_payout_accounts',
+  {
+    gymId: uuid('gym_id')
+      .primaryKey()
+      .references(() => gyms.id, { onDelete: 'cascade' }),
+    holderName: text('holder_name').notNull(),
+    holderDocument: text('holder_document').notNull(),
+    bankCode: text('bank_code').notNull(),
+    branch: text('branch').notNull(),
+    account: text('account').notNull(),
+    accountDigit: text('account_digit').notNull(),
+    type: bankAccountType('type').notNull(),
+    createdAt: tstz('created_at').notNull().defaultNow(),
+    updatedAt: tstz('updated_at')
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (t) => [
+    check('gym_payout_accounts_document', sql`${t.holderDocument} ~ '^([0-9]{11}|[0-9]{14})$'`),
+    check('gym_payout_accounts_bank', sql`${t.bankCode} ~ '^[0-9]{3}$'`),
+  ],
+);
+
 export const gymMembers = pgTable(
   'gym_members',
   {
