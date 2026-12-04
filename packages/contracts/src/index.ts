@@ -1,3 +1,10 @@
 // Fonte única dos tipos de domínio. Front e back importam daqui.
+export * from './admin';
+export * from './categories';
+export * from './checkins';
 export * from './common';
+export * from './gyms';
 export * from './health';
+export * from './plans';
+export * from './users';
+export * from './workouts';
